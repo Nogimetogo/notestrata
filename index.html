@@ -853,10 +853,11 @@ function showAdd() {
   body.innerHTML = `<input type="text" id="addTitle" placeholder="タイトル（省略可）">
   <textarea id="addText" placeholder="WikipediaのURL、または年代を含む文章を貼り付けてください。例：1925年、バウハウスはデッサウに移転した。"></textarea>
   <div class="row"><button class="btn pri" id="addGo">マップに追加</button><label class="btn">テキストファイル<input type="file" id="addFile" accept=".txt,.md,text/plain"></label></div>
+  <div class="row"><label class="btn">画像から読む（スクショ・写真）<input type="file" id="addImg" accept="image/*" multiple></label></div>
   <p class="note" id="addMsg"></p>
   <h3>見ているページを追加する</h3>
   ${isInstalled() ? "" : `<p class="note" style="margin-top:0">まずこのページをアプリとして入れます。${installEvt ? "" : "Chromeの「⋮ → ホーム画面に追加」から入れられます。"}</p>${installEvt ? `<div class="row" style="margin-top:6px"><button class="btn pri" id="install">ホーム画面に追加</button></div>` : ""}`}
-  <p class="note">Chromeで読んでいるページの「⋮ → 共有 → Notestrata」で追加されます。一部だけなら、文字を長押しで選んで「共有」。Wikipediaは本文まで読み込みます。</p>
+  <p class="note">Chromeで読んでいるページの「⋮ → 共有 → Notestrata」で追加されます。一部だけなら、文字を長押しで選んで「共有」。Wikipediaは本文まで読み込みます。スクショや本の写真を共有すると、写っている文字を読み取ります（読み取りはこの端末の中で行います）。</p>
   <h3>サンプル</h3><div class="chips">${Object.entries(SAMPLES).map(([k, s]) => `<button class="chip" data-sample="${k}">${esc(s.title.replace(/（サンプル）| \(sample\)/, ""))}</button>`).join("")}</div>`;
   setSheet("full");
 }
@@ -981,17 +982,25 @@ async function fetchWiki({ lang, title }) {
   if (!p || p.missing || !p.extract) throw new Error("not found");
   return { title: p.title, text: p.extract.replace(/\n==+ *(参考文献|脚注|関連項目|外部リンク|出典|References|See also|External links|Notes|Further reading) *==+[\s\S]*$/, "") };
 }
-// ほかのサイト：サイトが許可していれば直接読む（多くは許可していない）
+// ほかのサイト：まず直接読む。読めなければ自分専用の中継（Cloudflare Worker, proxy/worker.js）を通す。
+// 中継に送るのはページのURLだけで、本文の読み取りはこの端末の中で行う。
+const PROXY = ""; // 例: "https://notestrata-reader.xxxx.workers.dev"
+async function fetchHtml(u, ms) {
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), ms);
+  try { const r = await fetch(u, { signal: ctl.signal }); if (!r.ok) throw new Error("http " + r.status); return await r.text(); }
+  finally { clearTimeout(timer); }
+}
 async function fetchPage(u) {
-  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 8000);
-  try {
-    const r = await fetch(u, { signal: ctl.signal });
-    if (!r.ok) throw new Error("http " + r.status);
-    const doc = new DOMParser().parseFromString(await r.text(), "text/html");
+  let html;
+  try { html = await fetchHtml(u, 6000); }
+  catch (e) { if (!PROXY) throw e; html = await fetchHtml(`${PROXY}/?url=${encodeURIComponent(u)}`, 15000); }
+  {
+    const doc = new DOMParser().parseFromString(html, "text/html");
     doc.querySelectorAll("script,style,noscript,nav,header,footer,aside").forEach((n) => n.remove());
     const root = doc.querySelector("article, main, [role=main]") || doc.body;
-    return { title: doc.title || u, text: (root?.textContent || "").replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n") };
-  } finally { clearTimeout(timer); }
+    const title = (doc.querySelector('meta[property="og:title"]')?.content || doc.title || u).trim();
+    return { title, text: (root?.textContent || "").replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n") };
+  }
 }
 async function handleShared({ title = "", text = "", url = "" }) {
   const urls = `${url} ${text}`.match(URL_RE) || [];
@@ -1028,11 +1037,63 @@ let installEvt = null;
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; if (view === "add") showAdd(); });
 addEventListener("appinstalled", () => { installEvt = null; toast("ホーム画面に追加しました。共有メニューにNotestrataが出ます。"); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+// ---------- 画像から文字を読む（スマホの中で処理。画像はどこにも送らない） ----------
+let ocrWorker = null;
+function loadScript(src) { return new Promise((ok, ng) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = ng; document.head.appendChild(s); }); }
+async function getOcr(onProgress) {
+  if (ocrWorker) return ocrWorker;
+  if (!window.Tesseract) await loadScript("vendor/tesseract/tesseract.min.js");
+  ocrWorker = await Tesseract.createWorker(["jpn", "eng"], 1, {
+    workerPath: "vendor/tesseract/worker.min.js", corePath: "vendor/tesseract/", langPath: "vendor/tessdata",
+    logger: (m) => onProgress && onProgress(m),
+  });
+  return ocrWorker;
+}
+// 日本語の読み取り結果は文字の間に空白が入るので詰める
+const tidyOcr = (t) => t.replace(/(?<=[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef])[ \t]+(?=[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef])/g, "")
+  .replace(/(?<=[^。．！？!?\n])\n(?=[^\n])/g, (m, i, s) => /[\u3000-\u9fff]/.test(s[i - 1]) ? "" : " ");
+async function addImages(files, title = "") {
+  files = [...files].filter((f) => f.type.startsWith("image/"));
+  if (!files.length) return toast("画像が見つかりませんでした。", { err: true });
+  if (view === "add") { S.sel = null; showSummary(); setSheet("peek"); }
+  let stage = "", n = 0;
+  const prog = (m) => {
+    if (m.status === "recognizing text") stage = `文字を読み取り中 ${n}/${files.length}（${Math.round(m.progress * 100)}%）`;
+    else if (/load|initializ/.test(m.status) && !stage.startsWith("文字")) stage = "読み取りの準備中…（初回は数MBを読み込みます）";
+    toast(stage, { busy: true });
+  };
+  try {
+    toast("読み取りの準備中…", { busy: true });
+    const ocr = await getOcr(prog);
+    const texts = [];
+    for (const f of files) { n += 1; prog({ status: "recognizing text", progress: 0 }); const { data } = await ocr.recognize(f); texts.push(tidyOcr(data.text || "")); }
+    const text = texts.join("\n").trim();
+    if (text.length < 10) return toast("画像から文字を読み取れませんでした。文字がはっきり写った画像で試してください。", { err: true, long: true });
+    const d = new Date(), stamp = `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+    addPage(title || `画像から（${stamp}${files.length > 1 ? `・${files.length}枚` : ""}）`, text);
+  } catch (e) {
+    console.error(e); toast("画像の読み取りに失敗しました。もう一度試してください。", { err: true, long: true });
+  }
+}
+body.addEventListener("change", (e) => { if (e.target.id === "addImg" && e.target.files.length) addImages(e.target.files); });
+
+// 共有メニューから画像や文章が届いたとき（サービスワーカーが一時保存したものを受け取る）
+async function takeSharedFromSW() {
+  const c = await caches.open("notestrata-share");
+  const metaRes = await c.match("_share/meta"); if (!metaRes) return;
+  const meta = await metaRes.json(); const imgs = [];
+  for (let i = 0; i < meta.n; i += 1) { const r = await c.match(`_share/img${i}`); if (r) imgs.push(new File([await r.blob()], `img${i}`, { type: r.headers.get("content-type") || "image/png" })); }
+  await caches.delete("notestrata-share");
+  if (imgs.length) addImages(imgs, meta.title && !/^https?:/.test(meta.title) ? meta.title : "");
+  else handleShared(meta);
+}
 start();
 // 共有メニューから開かれたとき（./?title=…&text=…&url=…）
 {
   const q = new URLSearchParams(location.search);
-  if (q.has("text") || q.has("url") || q.has("title")) {
+  if (q.has("shared")) { history.replaceState(null, "", location.pathname); hideHint(); takeSharedFromSW().catch(() => toast("共有された内容を受け取れませんでした。", { err: true })); }
+  else if (q.has("text") || q.has("url") || q.has("title")) {
     history.replaceState(null, "", location.pathname);
     hideHint();
     handleShared({ title: q.get("title") || "", text: q.get("text") || "", url: q.get("url") || "" });
