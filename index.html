@@ -1,90 +1,110 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Notestrata</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#070a0f">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b0f14;--panel:#141a22;--line:#2a323d;--ink:#e8edf2;--muted:#8d98a5;--accent:#48a8ff;--warm:#ffc44d}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
-header{padding:14px 16px 8px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-h1{margin:0;font:800 26px/1.05 "Figtree",system-ui,sans-serif;letter-spacing:.01em}
-h1 span{color:var(--accent)}
-header p{margin:0;color:var(--muted);font-size:13px}
-#stage{position:relative;height:58vh;min-height:320px;max-height:640px;background:radial-gradient(ellipse at 50% 60%,#132033,#0b0f14 70%);border-block:1px solid var(--line)}
-canvas{width:100%;height:100%;display:block;touch-action:none}
-.tools{position:absolute;top:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-button{font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
-button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.tools button{min-height:36px;padding:0 10px;font-size:13px;background:#141a22cc;backdrop-filter:blur(4px)}
-.tools button.on{border-color:var(--warm);color:var(--warm)}
-#count{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--muted);pointer-events:none}
-#detail{margin:0;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
-.dh{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.dh h3{margin:0;font-size:20px}
-.dh button{min-height:36px;padding:0 12px}
-.meta{margin:2px 0 8px;color:var(--muted);font-size:13px}
-blockquote{margin:6px 0;padding:4px 0 4px 10px;border-left:3px solid var(--line);font-size:14px}
-blockquote b{color:var(--accent)}
-blockquote small{display:block;color:var(--muted);font-size:12px}
-.rel{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.rel button{min-height:36px;font-size:13px;padding:0 10px}
-section{padding:14px 16px;max-width:760px;margin:0 auto}
-h2{font-size:15px;margin:0 0 8px;color:var(--muted);font-weight:600}
-textarea,input[type=text]{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-textarea{min-height:140px;resize:vertical}
-input[type=text]{margin-bottom:8px}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.row>*{flex:1 1 auto}
-#add{background:var(--accent);border-color:var(--accent);color:#04121f;font-weight:700;flex:2 1 160px}
-label.file{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:14px;cursor:pointer}
-label.file input{position:absolute;opacity:0;width:1px;height:1px}
-#status{min-height:22px;margin-top:8px;font-size:14px;color:var(--muted)}
-#status.ok{color:#50d88a}#status.err{color:#ff7b72}
-#layers{list-style:none;margin:0;padding:0}
-#layers li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
-#layers i{width:12px;height:12px;border-radius:3px;flex:none}
-#layers span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#layers small{color:var(--muted)}
-#layers button{min-height:36px;padding:0 12px}
-.note{color:var(--muted);font-size:13px}
-#clear{color:#ff7b72}
-.steps{margin:6px 0 10px;padding-left:22px;font-size:15px}.steps li{margin:4px 0}#bmCode{min-height:0;font-size:12px;color:var(--muted);margin-top:8px}
-
-#toast{position:absolute;left:10px;right:10px;bottom:30px;padding:10px 12px;border-radius:10px;background:#141a22ee;border:1px solid var(--line);font-size:14px;transition:opacity .4s;pointer-events:none}
-#toast.ok{border-color:#50d88a}#toast.err{border-color:#ff7b72}#toast.busy{border-color:var(--accent)}
-#toast[hidden]{display:block;opacity:0}
-.howto{margin:6px 0 4px;padding-left:22px;font-size:15px}.howto li{margin:4px 0}
-#install{background:var(--accent);border-color:var(--accent);color:#04121f;font-weight:700}
-blockquote a{color:var(--accent)}
+:root{color-scheme:dark;--bg:#070a0f;--panel:#121820;--panel2:#18202b;--line:#2a323d;--ink:#e8edf2;--muted:#8d98a5;--accent:#48a8ff;--warm:#ffc44d;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans JP",system-ui,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#map{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;background:radial-gradient(ellipse at 50% 70%,#10203a 0,#070a0f 70%)}
+/* 上部バー */
+#top{position:fixed;left:0;right:0;top:0;padding:calc(8px + var(--sat)) 10px 0;display:grid;gap:8px;pointer-events:none}
+#top>*{pointer-events:auto}
+.bar{display:flex;gap:8px;align-items:center}
+.logo{font:800 20px/1 "Figtree",system-ui,sans-serif;padding:0 4px;flex:none}.logo span{color:var(--accent)}
+.search{flex:1;display:flex;align-items:center;background:#121820e6;backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:22px;height:44px;padding:0 6px 0 14px}
+.search input{flex:1;background:none;border:0;font-size:16px;outline:none;height:100%}
+.search small{color:var(--muted);font-size:13px;white-space:nowrap;padding:0 6px}
+.icon{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;flex:none}
+.icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.round{background:#121820e6;backdrop-filter:blur(8px);border:1px solid var(--line)}
+.seg{display:flex;background:#121820e6;backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:22px;padding:3px;width:max-content}
+.seg button{height:34px;padding:0 14px;border-radius:17px;font-size:14px;color:var(--muted)}
+.seg button.on{background:var(--accent);color:#04121f;font-weight:700}
+/* 右下の操作 */
+#side{position:fixed;right:12px;bottom:calc(var(--peek) + 64px + var(--sab));display:grid;gap:10px;justify-items:end;transition:opacity .2s}
+#fab{width:58px;height:58px;border-radius:29px;background:var(--accent);color:#04121f;box-shadow:0 6px 20px #0008}
+#fab svg{width:28px;height:28px;stroke-width:2.6}
+/* 時代スライダー */
+#era{position:fixed;left:10px;right:10px;bottom:calc(var(--peek) + 8px + var(--sab));height:50px;border-radius:14px;background:#121820e6;backdrop-filter:blur(8px);border:1px solid var(--line);touch-action:none;transition:opacity .25s,transform .25s;overflow:hidden}
+#era canvas{width:100%;height:100%;display:block}
+#era.off{opacity:0;transform:translateY(12px);pointer-events:none}
+/* ボトムシート */
+:root{--peek:62px}
+#sheet{position:fixed;left:0;right:0;bottom:0;height:calc(92% - var(--sat));background:var(--panel);border-radius:18px 18px 0 0;border-top:1px solid var(--line);box-shadow:0 -10px 30px #0009;display:flex;flex-direction:column;transform:translateY(calc(100% - var(--peek) - var(--sab)));transition:transform .28s cubic-bezier(.2,.8,.2,1);z-index:5}
+#sheet.drag{transition:none}
+#grab{flex:none;padding:8px 16px 6px;touch-action:none;cursor:grab}
+#grab::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:#3a4452;margin:0 auto 8px}
+#peek{display:flex;align-items:center;gap:10px;min-height:30px;font-size:15px}
+#peek b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#peek small{color:var(--muted);font-size:13px;white-space:nowrap}
+#body{flex:1;overflow-y:auto;padding:4px 16px calc(24px + var(--sab));overscroll-behavior:contain}
+h2{font-size:22px;line-height:1.2;margin:4px 0 2px}
+h3{font-size:13px;color:var(--muted);font-weight:600;margin:18px 0 8px}
+.meta{color:var(--muted);font-size:14px;margin:0 0 6px}
+blockquote{margin:8px 0;padding:6px 0 6px 12px;border-left:3px solid var(--line);font-size:15px}
+blockquote small{display:block;color:var(--muted);font-size:13px}
+mark{background:none;color:var(--warm);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--panel2);font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.chip i{width:10px;height:10px;border-radius:3px;flex:none}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);min-height:52px}
+.list li>button.main{flex:1;text-align:left;display:flex;align-items:center;gap:10px;min-height:52px;padding:0}
+.list i{width:12px;height:12px;border-radius:4px;flex:none}
+.list span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list small{color:var(--muted);font-size:13px}
+.list li.hid span,.list li.hid i{opacity:.35}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;border-bottom:1px solid var(--line);font-size:15px}
+.opt .seg{background:var(--panel2);backdrop-filter:none}
+.opt .seg button{height:32px;padding:0 12px;font-size:13px}
+textarea,input[type=text]{width:100%;font-size:16px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+textarea{min-height:150px;resize:vertical;margin-top:8px}
+.btn{min-height:46px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-size:15px}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#04121f;font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1 1 auto}
+label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}label.btn input{position:absolute;opacity:0;width:1px;height:1px}
+.note{color:var(--muted);font-size:13px;margin:10px 0 0}
+.danger{color:#ff7b72}
+/* トースト */
+#toast{position:fixed;left:50%;top:calc(112px + var(--sat));transform:translate(-50%,-10px);background:#1d2733;border:1px solid var(--line);border-radius:22px;padding:0 6px 0 16px;min-height:44px;display:flex;align-items:center;gap:6px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:9;width:max-content;max-width:calc(100vw - 24px);line-height:1.45;padding-block:8px}
+#toast.err{border-color:#ff7b72}#toast.busy{border-color:var(--accent)}
+#toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{color:var(--accent);font-weight:700;min-height:40px;padding:0 10px}
+#hint{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#121820ee;border:1px solid var(--line);border-radius:16px;padding:14px 18px;font-size:14px;line-height:1.8;transition:opacity .4s;pointer-events:none;width:max-content;max-width:88vw}
+#hint.off{opacity:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<header><h1>Note<span>strata</span></h1><p>見ているページや貼った文章から、年代とキーワードを時系列の3Dマップにします ・ <a href="#how" style="color:var(--accent)">ページを追加するには</a></p></header>
-<div id="stage"><canvas id="map" aria-label="時系列の3Dマップ"></canvas>
-<div class="tools"><button id="panMode">指：回転</button><button id="timeScale">時間軸：圧縮</button><button id="fit">全体</button></div>
-<div id="count"></div><div id="toast" hidden></div></div>
-<div id="detail" hidden></div>
-<section id="how"><h2>見ているページを追加する</h2>
-<ol class="howto">
-<li>このページをアプリとして入れます（下のボタン、またはChromeの「⋮ → ホーム画面に追加」）。</li>
-<li>Chromeで読んでいるページの「⋮ → 共有」から <b>Notestrata</b> を選びます。</li>
-<li>一部だけ追加したいときは、文字を長押しで選んで「共有 → Notestrata」。</li>
-</ol>
-<div class="row" id="installRow" hidden><button id="install">ホーム画面に追加</button></div>
-<p class="note">Wikipediaは、共有するだけで記事の本文まで読み込みます。ほかのサイトは本文を直接読めないことが多いので、そのときは文字を選んで共有してください。</p></section>
-<section>
-<h2>文章を追加する</h2>
-<input type="text" id="title" placeholder="タイトル（省略可）">
-<textarea id="text" placeholder="WikipediaのURL、または本の一節など年代を含む文章を貼り付けてください。例：1925年、バウハウスはデッサウに移転した。"></textarea>
-<div class="row"><button id="add">マップに追加</button><label class="file">テキストファイル<input type="file" id="file" accept=".txt,.md,text/plain"></label></div>
-<div class="row"><button data-sample="bauhaus">サンプル：バウハウス</button><button data-sample="rome">サンプル：ローマ帝国</button></div>
-<div id="status">一本指で回転、二本指で拡大・移動、点をタップで詳細が見られます。</div>
+<canvas id="map" aria-label="時系列の3Dマップ"></canvas>
+<div id="top">
+ <div class="bar">
+  <div class="logo">Note<span>strata</span></div>
+  <label class="search"><input id="q" type="text" placeholder="キーワードを検索" autocomplete="off" enterkeyhint="search"><small id="qc"></small><button class="icon" id="qx" aria-label="検索を消す" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></label>
+  <button class="icon round" id="menu" aria-label="ページと表示設定"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+ </div>
+ <div class="seg" id="mode" role="tablist"><button data-m="history" class="on">歴史（時系列）</button><button data-m="keyword">キーワード</button></div>
+</div>
+<div id="side">
+ <button class="icon round" id="fit" aria-label="全体を表示"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+ <button class="icon" id="fab" aria-label="文章を追加"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+<div id="era" aria-label="時代スライダー"><canvas id="eraC"></canvas></div>
+<div id="hint">1本指：移動　2本指ひねり：回転<br>2本指を上下：傾き　ピンチ：拡大<br>ダブルタップ：その場所へズーム</div>
+<div id="toast"><span id="toastT"></span><button id="undo">元に戻す</button></div>
+<section id="sheet" aria-label="詳細">
+ <div id="grab"><div id="peek"></div></div>
+ <div id="body"></div>
 </section>
-<section><h2>追加した文章（層）</h2><ul id="layers"></ul>
-<div class="row"><button id="copyMd">年表をMarkdownでコピー</button><button id="clear">全部消す</button></div>
-<p class="note">処理はすべてこの端末のブラウザ内で行い、文章はどこにも送りません。データはこのブラウザにだけ保存されます。</p></section>
 <script>{
 const { extractTimeline } = (() => {
 // 年代とキーワードの抽出（ブラウザ内で完結。外部には何も送らない）
@@ -237,339 +257,6 @@ function extractTimeline(text, { maxItems = 60 } = {}) {
 
 return { extractTimeline };
 })();
-const { StrataRenderer } = (() => {
-// 時系列の3Dマップ描画（Canvas 2D）
-// X：年代（左＝過去、右＝現在） / 高さ：追加したページごとの層（strata、新しいページほど上） / 奥行き：重なり回避用の散らし
-
-function hash01(s) {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i += 1) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return ((h >>> 0) % 10000) / 10000;
-}
-function niceStep(span) {
-  const raw = span / 6;
-  const p = 10 ** Math.floor(Math.log10(Math.max(raw, 1)));
-  return [1, 2, 5, 10].map((m) => m * p).find((s) => s >= raw) || p * 10;
-}
-const fmtYear = (y) => (y < 0 ? `前${-y}` : `${y}`);
-const NOW = new Date().getFullYear();
-// 「圧縮」：現在に近いほど広く、遠い昔ほど詰めて表示する（歴史の記事は近代に項目が集中しやすいため）
-const compress = (y) => -Math.log10(1 + Math.max(0, NOW + 1 - y) / 10);
-
-class StrataRenderer {
-  constructor(canvas, { onPick }) {
-    this.canvas = canvas;
-    this.ctx = canvas.getContext("2d");
-    this.onPick = onPick;
-    this.data = { items: [], edges: [], layers: [] };
-    this.view = { yaw: -0.35, pitch: 0.42, zoom: 1, panX: 0, panY: 0 };
-    this.timeScale = "compressed";
-    this.selected = null;
-    this.projected = [];
-    this.textW = new Map();
-    new ResizeObserver(() => this.resize()).observe(canvas);
-    this.bindPointer();
-    this.resize();
-  }
-
-  setData(data) {
-    this.data = data;
-    const years = data.items.flatMap((i) => [i.yearMin, i.yearMax]);
-    this.minYear = years.length ? Math.min(...years) : 1900;
-    this.maxYear = years.length ? Math.max(...years) : 2000;
-    if (this.maxYear - this.minYear < 10) { this.minYear -= 5; this.maxYear += 5; }
-    if (this.selected && !data.items.some((i) => i.label === this.selected)) this.selected = null;
-    this.fit();
-  }
-
-  select(label) {
-    this.selected = label;
-    this.onPick(this.data.items.find((i) => i.label === label) || null);
-    this.draw();
-  }
-
-  resize() {
-    const r = this.canvas.getBoundingClientRect();
-    // スマホは画素密度が3前後あり、そのまま描くと重い。2までに抑える
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const refit = !this.w || Math.abs(this.w - r.width) > 1;
-    this.w = r.width; this.h = r.height;
-    this.canvas.width = Math.max(1, r.width * dpr);
-    this.canvas.height = Math.max(1, r.height * dpr);
-    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (refit) this.fit(); else this.draw();
-  }
-
-  // 1フレームに1回だけ描く（指の動きは1フレームに何回も届くため）
-  requestDraw() {
-    if (this.frame) return;
-    this.frame = requestAnimationFrame(() => { this.frame = 0; this.draw(); });
-  }
-
-  // 世界座標：x∈[-1,1]（年代）, y＝層の高さ, z∈[-0.5,0.5]
-  world(item) {
-    return [this.yearX(item.year), this.layerY(item.layer), (hash01(item.label) - 0.5) * 0.9];
-  }
-  layerY(layer) {
-    const n = Math.max(1, this.data.layers.length);
-    return n === 1 ? 0 : (layer / (n - 1) - 0.5) * Math.min(1.2, 0.25 * n);
-  }
-  yearX(year) {
-    const f = this.timeScale === "compressed" ? compress : (y) => y;
-    const a = f(this.minYear), b = f(this.maxYear);
-    return ((f(year) - a) / (b - a || 1)) * 2 - 1;
-  }
-  // マップ全体が画面に収まるように、ズームと位置を合わせる
-  fit() {
-    if (!this.w || !this.h) return;
-    Object.assign(this.view, { zoom: 1, panX: 0, panY: 0 });
-    const n = Math.max(1, this.data.layers.length);
-    const pts = [];
-    for (let i = 0; i < n; i += 1) for (const x of [-1.05, 1.05]) for (const z of [-0.5, 0.5]) pts.push(this.project([x, this.layerY(i), z]));
-    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-    const bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys) + 30;
-    const zoom = Math.min((this.w * 0.88) / bw, (this.h * 0.8) / bh, 3);
-    this.view.zoom = zoom;
-    this.view.panX = (this.w / 2 - (Math.min(...xs) + Math.max(...xs)) / 2) * zoom;
-    this.view.panY = (this.h / 2 - (Math.min(...ys) + Math.max(...ys)) / 2) * zoom;
-    this.draw();
-  }
-  setTimeScale(mode) { this.timeScale = mode; this.draw(); }
-  ticks() {
-    const span = this.maxYear - this.minYear;
-    const cands = new Set();
-    for (const step of [1000, 500, 100, 50, 25, 10, 5, 1]) {
-      if (step > span) continue;
-      for (let y = Math.ceil(this.minYear / step) * step; y <= this.maxYear; y += step) cands.add(y);
-      if (cands.size > 400) break;
-    }
-    if (!cands.size) for (let y = Math.ceil(this.minYear / niceStep(span)) * niceStep(span); y <= this.maxYear; y += niceStep(span)) cands.add(y);
-    // 大きな区切りの年を優先して、間隔が詰まりすぎないものだけ残す
-    const weight = (y) => [1000, 500, 100, 50, 25, 10, 5, 1].findIndex((st) => y % st === 0);
-    const kept = [];
-    for (const y of [...cands].sort((a, b) => weight(a) - weight(b) || a - b)) {
-      const x = this.yearX(y);
-      if (kept.every((k) => Math.abs(this.yearX(k) - x) > 0.16)) kept.push(y);
-    }
-    return kept;
-  }
-
-  project([x, y, z]) {
-    const { yaw, pitch, zoom, panX, panY } = this.view;
-    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
-    const y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
-    const scale = Math.min(this.w, this.h * 1.4) * 0.36 * zoom;
-    const persp = 3 / (3 + z2);
-    return [this.w / 2 + panX + x1 * scale * persp, this.h / 2 + panY - y1 * scale * persp, z2, persp];
-  }
-
-  draw() {
-    const { ctx, w, h } = this;
-    if (!w || !h) return;
-    ctx.clearRect(0, 0, w, h);
-    const { items, edges, layers } = this.data;
-
-    if (!items.length) {
-      ctx.fillStyle = "#8b949e";
-      ctx.font = "13px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("まだ何もありません。", w / 2, h / 2 - 10);
-      ctx.fillText("下に文章を貼り付けて「マップに追加」を押してください。", w / 2, h / 2 + 12);
-      return;
-    }
-
-    // 層（strata）の板
-    layers.forEach((layer, i) => {
-      const y = this.layerY(i);
-      const corners = [[-1.05, y, -0.5], [1.05, y, -0.5], [1.05, y, 0.5], [-1.05, y, 0.5]].map((p) => this.project(p));
-      ctx.beginPath();
-      corners.forEach(([px, py], k) => (k ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
-      ctx.closePath();
-      ctx.fillStyle = `${layer.color}14`;
-      ctx.strokeStyle = `${layer.color}55`;
-      ctx.fill(); ctx.stroke();
-    });
-
-    // 年代の目盛り（いちばん下の層の手前の辺）
-    const baseY = this.layerY(0);
-    ctx.font = "10px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    for (const yr of this.ticks()) {
-      const x = this.yearX(yr);
-      const [ax, ay] = this.project([x, baseY, 0.5]);
-      const [bx, by] = this.project([x, baseY, -0.5]);
-      ctx.strokeStyle = "rgba(139,148,158,0.18)";
-      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
-      ctx.fillStyle = "#8b949e";
-      ctx.fillText(fmtYear(yr), ax, ay + 13);
-    }
-
-    // 点の投影
-    const byLabel = new Map();
-    this.projected = items.map((item) => {
-      const p = this.project(this.world(item));
-      const entry = { item, x: p[0], y: p[1], depth: p[2], r: (2.5 + Math.sqrt(item.count) * 1.8) * p[3] * Math.sqrt(this.view.zoom) };
-      byLabel.set(item.label, entry);
-      return entry;
-    });
-    const sel = this.selected;
-    const neighbors = new Set();
-    for (const [a, b] of edges) { if (a === sel) neighbors.add(b); if (b === sel) neighbors.add(a); }
-
-    // 線（同じ文に出てきた項目どうし）
-    for (const [a, b, wgt] of edges) {
-      const pa = byLabel.get(a), pb = byLabel.get(b);
-      if (!pa || !pb) continue;
-      const hot = sel && (a === sel || b === sel);
-      ctx.strokeStyle = hot ? "rgba(255,196,77,0.85)" : `rgba(150,170,200,${Math.min(0.35, 0.08 + wgt * 0.05)})`;
-      ctx.lineWidth = hot ? 1.6 : 1;
-      ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
-    }
-
-    // 年代の幅（複数の年に出てくる項目）
-    for (const e of this.projected) {
-      const { item } = e;
-      if (item.yearMin === item.yearMax) continue;
-      const [, y, z] = this.world(item);
-      const [ax, ay] = this.project([this.yearX(item.yearMin), y, z]);
-      const [bx, by] = this.project([this.yearX(item.yearMax), y, z]);
-      ctx.strokeStyle = `${this.data.layers[item.layer]?.color || "#48a8ff"}66`;
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
-    }
-    ctx.lineWidth = 1;
-
-    // 点（奥から順に）
-    const sorted = [...this.projected].sort((a, b) => b.depth - a.depth);
-    for (const e of sorted) {
-      const color = this.data.layers[e.item.layer]?.color || "#48a8ff";
-      const dim = sel && e.item.label !== sel && !neighbors.has(e.item.label);
-      ctx.globalAlpha = dim ? 0.3 : 1;
-      ctx.fillStyle = color;
-      ctx.beginPath(); ctx.arc(e.x, e.y, Math.max(2, e.r), 0, Math.PI * 2); ctx.fill();
-      if (e.item.label === sel) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1; }
-    }
-    ctx.globalAlpha = 1;
-
-    // ラベル（重ならないものだけ。選択中と関連は優先）
-    const boxes = [];
-    const order = [...this.projected].sort((a, b) =>
-      (b.item.label === sel) - (a.item.label === sel) || neighbors.has(b.item.label) - neighbors.has(a.item.label) || b.item.count - a.item.count);
-    ctx.textAlign = "left";
-    for (const e of order) {
-      const strong = e.item.label === sel || neighbors.has(e.item.label);
-      ctx.font = `${strong ? "bold " : ""}11px system-ui, "Hiragino Sans", sans-serif`;
-      const text = e.item.label;
-      const wkey = (strong ? "b" : "") + text;
-      let tw = this.textW.get(wkey);
-      if (tw === undefined) { tw = ctx.measureText(text).width; this.textW.set(wkey, tw); }
-      const box = [e.x + e.r + 3, e.y - 7, tw, 14];
-      if (!strong && boxes.some((b) => box[0] < b[0] + b[2] && box[0] + box[2] > b[0] && box[1] < b[1] + b[3] && box[1] + box[3] > b[1])) continue;
-      boxes.push(box);
-      ctx.fillStyle = strong ? "#ffffff" : "rgba(230,237,243,0.85)";
-      ctx.fillText(text, box[0], e.y + 4);
-      if (boxes.length > (this.moving ? 30 : 70)) break;
-    }
-  }
-
-  pick(clientX, clientY) {
-    const r = this.canvas.getBoundingClientRect();
-    const x = clientX - r.left, y = clientY - r.top;
-    let best = null, bestD = 22;
-    for (const e of this.projected) {
-      const d = Math.hypot(e.x - x, e.y - y) - e.r;
-      if (d < bestD) { best = e; bestD = d; }
-    }
-    return best?.item || null;
-  }
-
-  bindPointer() {
-    const c = this.canvas;
-    const pts = new Map();
-    let start = null, moved = false, pinch = null;
-    let vel = { yaw: 0, pitch: 0, t: 0 }, spin = 0;
-    const stopSpin = () => { if (spin) cancelAnimationFrame(spin); spin = 0; };
-    // 指を離したあとも少し回り続けて、なめらかに止まる
-    const coast = () => {
-      let last = performance.now();
-      const step = (now) => {
-        const k = Math.min(3, (now - last) / 16.7); last = now;
-        this.view.yaw += vel.yaw * k;
-        this.view.pitch = Math.max(-0.2, Math.min(1.45, this.view.pitch + vel.pitch * k));
-        const decay = Math.pow(0.92, k); vel.yaw *= decay; vel.pitch *= decay;
-        this.draw();
-        if (Math.abs(vel.yaw) + Math.abs(vel.pitch) > 0.0006) spin = requestAnimationFrame(step);
-        else { spin = 0; this.moving = false; this.draw(); }
-      };
-      this.moving = true; spin = requestAnimationFrame(step);
-    };
-    const two = () => { const [p, q] = [...pts.values()]; return { d: Math.hypot(p.x - q.x, p.y - q.y) || 1, cx: (p.x + q.x) / 2, cy: (p.y + q.y) / 2 }; };
-    c.addEventListener("pointerdown", (e) => {
-      c.setPointerCapture(e.pointerId);
-      stopSpin(); vel = { yaw: 0, pitch: 0, t: performance.now() }; this.moving = true;
-      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pts.size === 2) { const t = two(); pinch = { ...t, zoom: this.view.zoom, panX: this.view.panX, panY: this.view.panY }; moved = true; }
-      else { start = [e.clientX, e.clientY]; moved = false; }
-    });
-    c.addEventListener("pointermove", (e) => {
-      const prev = pts.get(e.pointerId);
-      if (!prev) return;
-      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pts.size >= 2 && pinch) {
-        const t = two();
-        this.view.zoom = Math.max(0.3, Math.min(10, pinch.zoom * t.d / pinch.d));
-        this.view.panX = pinch.panX + t.cx - pinch.cx;
-        this.view.panY = pinch.panY + t.cy - pinch.cy;
-      } else {
-        const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
-        if (Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 6) moved = true;
-        if (e.shiftKey || e.buttons === 4 || this.panMode) { this.view.panX += dx; this.view.panY += dy; }
-        else {
-          const now = performance.now(), dt = Math.max(1, now - vel.t) / 16.7;
-          const ry = dx * 0.008, rp = dy * 0.006;
-          this.view.yaw += ry;
-          this.view.pitch = Math.max(-0.2, Math.min(1.45, this.view.pitch + rp));
-          // 速さ（1フレームあたり）をならして覚えておく
-          vel.yaw = vel.yaw * 0.6 + (ry / dt) * 0.4; vel.pitch = vel.pitch * 0.6 + (rp / dt) * 0.4; vel.t = now;
-        }
-      }
-      this.requestDraw();
-    });
-    const end = (e) => {
-      const was = pts.size;
-      pts.delete(e.pointerId);
-      if (was === 1 && !moved && e.type === "pointerup") {
-        const item = this.pick(e.clientX, e.clientY);
-        this.selected = item?.label || null;
-        this.onPick(item);
-        this.draw();
-      }
-      if (pts.size === 0) {
-        const fresh = performance.now() - vel.t < 80 && moved && !this.panMode && was === 1;
-        if (fresh && Math.abs(vel.yaw) + Math.abs(vel.pitch) > 0.002) coast();
-        else { this.moving = false; this.requestDraw(); }
-      }
-      if (pts.size < 2) pinch = null;
-      if (pts.size === 1) { const p = [...pts.values()][0]; start = [p.x, p.y]; }
-    };
-    c.addEventListener("pointerup", end);
-    c.addEventListener("pointercancel", end);
-    c.addEventListener("wheel", (e) => {
-      e.preventDefault();
-      this.view.zoom = Math.max(0.3, Math.min(10, this.view.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
-      this.requestDraw();
-    }, { passive: false });
-    c.addEventListener("dblclick", () => this.reset());
-  }
-  reset() { this.view.yaw = -0.35; this.view.pitch = 0.42; this.fit(); }
-}
-
-return { StrataRenderer };
-})();
-const $ = (id) => document.getElementById(id);
-const KEY = "notestrata-web-v1";
-const PALETTE = ["#48a8ff", "#50d88a", "#ffc44d", "#c491ff", "#ff746f", "#47d6c8", "#c5d66a", "#ff8bd1"];
 const SAMPLES = {
   bauhaus: { title: "バウハウスの歩み（サンプル）", text: `バウハウスは1919年にヴァイマルでヴァルター・グロピウスによって設立された美術と建築の学校である。初期にはヨハネス・イッテンが予備課程を担当した。
 1923年、バウハウスは大規模な展覧会を開き、芸術と技術の統一を掲げた。1925年、バウハウスはデッサウに移転した。デッサウ校舎はグロピウスの設計で1926年に完成した。
@@ -582,156 +269,696 @@ Constantine moved the capital to Constantinople in 330. Constantine also issued 
 In 476 the Western Roman Empire fell when Odoacer deposed Romulus Augustulus. The Eastern Roman Empire, later called the Byzantine Empire, survived.
 Justinian reconquered Italy in the 6th century. Constantinople fell to the Ottoman Empire in 1453. Edward Gibbon published The History of the Decline and Fall of the Roman Empire in 1776.` },
 };
-
-let store = { pages: [], items: {}, edges: {} };
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.pages) store = s; } catch {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
-
-const median = (v) => { const s = [...v].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
+const $ = (id) => document.getElementById(id);
+const KEY = "notestrata-v2";
+const OLD_KEY = "notestrata-web-v1"; // 以前の版（1枚の画面）の保存データ
+const PALETTE = ["#48a8ff", "#50d88a", "#ffc44d", "#c491ff", "#ff746f", "#47d6c8", "#c5d66a", "#ff8bd1"];
+const NOW = new Date().getFullYear();
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fmtYear = (y) => (y < 0 ? `紀元前${-y}年` : `${y}年`);
-const cut = (s, n) => (s.length > n ? s.slice(0, n) + "…" : s);
+const shortYear = (y) => (y < 0 ? `前${-y}` : `${y}`);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const median = (v) => { const s = [...v].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
+function hash01(s, salt = 0) { let h = 2166136261 ^ salt; for (let i = 0; i < s.length; i += 1) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 100000) / 100000; }
 
-function viewData() {
-  const idx = new Map(store.pages.map((p, i) => [p.id, i]));
-  const items = Object.values(store.items).map((it) => ({
-    label: it.label, year: median(it.years), yearMin: Math.min(...it.years), yearMax: Math.max(...it.years),
-    count: it.count, layer: Math.min(...it.pages.map((id) => idx.get(id) ?? 0)), pages: it.pages, snippets: it.snippets,
-  }));
-  const edges = Object.entries(store.edges).map(([id, w]) => [...id.split("\u0000"), w]).filter(([a, b]) => store.items[a] && store.items[b]);
-  return { items, edges, layers: store.pages.map((p, i) => ({ title: p.title, color: PALETTE[i % PALETTE.length] })) };
+SAMPLES.wine = { title: "ワインと自然派ワインの歴史（サンプル）", text: `紀元前6000年頃、ジョージアではクヴェヴリと呼ばれる素焼きの甕でワインが造られていた。クヴェヴリ製法は2013年にユネスコの無形文化遺産に登録された。
+紀元前1000年頃、フェニキア人が地中海各地にブドウ栽培を広めた。古代ローマではワインが日常の飲み物となり、ローマ帝国の拡大とともにガリアにもブドウ畑が広がった。
+12世紀、ブルゴーニュではシトー会の修道士がブドウ畑を区画ごとに観察し、テロワールの考え方の基礎を築いた。
+1855年、パリ万国博覧会に合わせてボルドーの格付けが作られた。1863年、フランスでフィロキセラの被害が確認され、ヨーロッパのブドウ畑は壊滅的な打撃を受けた。
+1924年、ルドルフ・シュタイナーが農業講座を行い、これがバイオダイナミック農法の始まりとなった。1935年、フランスでAOC制度が生まれた。
+1976年、パリスの審判でカリフォルニアのワインがフランスのワインに勝ち、新世界ワインが注目された。
+1980年代、ボージョレのマルセル・ラピエールは醸造家ジュール・ショーヴェの教えを受け、亜硫酸を使わない自然派ワインを造り始めた。ジュール・ショーヴェは1989年に亡くなった。
+2000年代、自然派ワインは日本でも広がり、東京のワインバーやワインスタンドで飲まれるようになった。2010年代にはオレンジワインとクヴェヴリへの関心が高まった。` };
+
+// ---------- データ ----------
+let store = { pages: [] };
+let firstRun = true;
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(s?.pages)) { store = s; firstRun = false; } } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
+function makePage(title, text, sample, { url = "", partial = false } = {}) {
+  const NG = new Set(["紀元前", "年頃", "頃"]);
+  let { items, edges } = extractTimeline(text);
+  items = items.filter((i) => !NG.has(i.label)); edges = edges.filter(([a, b]) => !NG.has(a) && !NG.has(b));
+  if (!items.length) return null;
+  const used = new Set(store.pages.map((p) => p.color));
+  const color = PALETTE.find((c) => !used.has(c)) || PALETTE[store.pages.length % PALETTE.length];
+  return { id: "p" + Date.now() + Math.floor(Math.random() * 1000), title: title || items.slice(0, 2).map((i) => i.label).join("・"), color, hidden: false, sample: !!sample, url, partial, items, edges };
+}
+// 以前の版のデータを、ページごとの形に組み直して引き継ぐ（古いデータは消さない）
+function migrateOld() {
+  let o; try { o = JSON.parse(localStorage.getItem(OLD_KEY)); } catch { return false; }
+  if (!o?.pages?.length) return false;
+  const used = new Set();
+  for (const pg of o.pages) {
+    const its = Object.values(o.items || {}).filter((it) => it.pages?.includes(pg.id)).map((it) => ({
+      label: it.label, year: median(it.years), yearMin: Math.min(...it.years), yearMax: Math.max(...it.years),
+      count: Math.max(1, Math.round(it.count / it.pages.length)),
+      snippets: (it.snippets || []).filter((x) => x.pageId === pg.id).map(({ year, text }) => ({ year, text })),
+    }));
+    if (!its.length) continue;
+    const labels = new Set(its.map((i) => i.label));
+    const eds = Object.entries(o.edges || {}).map(([k, w]) => [...k.split("\u0000"), w]).filter(([a, b]) => labels.has(a) && labels.has(b));
+    const color = PALETTE.find((c) => !used.has(c)) || PALETTE[store.pages.length % PALETTE.length]; used.add(color);
+    store.pages.push({ id: pg.id, title: pg.title, url: pg.url || "", partial: !!pg.partial, color, hidden: false, sample: false, items: its, edges: eds });
+  }
+  return store.pages.length > 0;
+}
+if (firstRun) {
+  if (!migrateOld()) for (const k of ["wine", "bauhaus", "rome"]) { const p = makePage(SAMPLES[k].title, SAMPLES[k].text, true); if (p) store.pages.push(p); }
+  save();
 }
 
-let toastTimer = 0;
-function status(t, kind = "") {
-  $("status").textContent = t; $("status").className = kind;
-  const el = $("toast"); el.textContent = t; el.className = kind; el.hidden = false;
-  clearTimeout(toastTimer);
-  if (kind !== "busy") toastTimer = setTimeout(() => { el.hidden = true; }, kind === "err" ? 9000 : 5000);
-}
+const S = { mode: "history", oneFinger: "move", scale: "compressed", labels: "auto", guides: true, q: "", sel: null };
+let items = [], byLabel = new Map(), edges = [], dom = { c0: 0, c1: 1, y0: 0, y1: 1 };
+const W = 7, LH = 1.3, FLOOR = -0.7, ZD = 2.2;
+const cfun = (y) => (S.scale === "compressed" ? -Math.log10(1 + Math.max(0, NOW + 1 - y) / 10) : y);
+const cinv = (c) => (S.scale === "compressed" ? NOW + 1 - 10 * (10 ** -c - 1) : c);
+const timeX = (y) => -W + (2 * W * (cfun(y) - dom.c0)) / (dom.c1 - dom.c0 || 1);
+const xYear = (x) => cinv(dom.c0 + ((x + W) / (2 * W)) * (dom.c1 - dom.c0));
 
-function addText(title, text, url = "", { partial = false } = {}) {
-  text = text.trim();
-  if (text.length < 20) return status("文章が短すぎます。年代を含む文章を貼り付けてください。", "err");
-  const { items, edges } = extractTimeline(text);
-  if (!items.length) return status("年代つきのキーワードが見つかりませんでした。「1932年」「19世紀」などを含む文章で試してください。", "err");
-  const id = "p" + Date.now();
-  title = title.trim() || cut(text.replace(/\s+/g, " "), 24);
-  store.pages.push({ id, title, url, partial, itemCount: items.length, addedAt: Date.now() });
+function build(animate = true) {
+  const old = byLabel;
+  const m = new Map();
+  store.pages.forEach((p, pi) => {
+    for (const it of p.items) {
+      const cur = m.get(it.label) || { label: it.label, years: [], count: 0, snippets: [], pages: [] };
+      cur.years.push(it.yearMin, it.year, it.yearMax);
+      cur.count += it.count;
+      for (const s of it.snippets) if (cur.snippets.length < 4) cur.snippets.push({ ...s, page: pi });
+      cur.pages.push(pi);
+      m.set(it.label, cur);
+    }
+  });
+  const em = new Map();
+  for (const p of store.pages) for (const [a, b, w] of p.edges) { const k = [a, b].sort().join("\u0000"); em.set(k, (em.get(k) || 0) + w); }
+  items = [...m.values()].map((it) => {
+    const o = old.get(it.label);
+    return Object.assign(o || { la: 0, v: 0, pos: null }, it, { year: median(it.years), yearMin: Math.min(...it.years), yearMax: Math.max(...it.years), layer: it.pages[0], nb: [] });
+  });
+  byLabel = new Map(items.map((it) => [it.label, it]));
+  edges = [];
+  for (const [k, w] of em) { const [a, b] = k.split("\u0000"); const A = byLabel.get(a), B = byLabel.get(b); if (A && B) { edges.push([A, B, w]); A.nb.push([B, w]); B.nb.push([A, w]); } }
+  for (const it of items) it.nb.sort((a, b) => b[1] - a[1]);
+  const ys = items.map((i) => i.year);
+  dom.y0 = Math.min(...ys, NOW - 50); dom.y1 = Math.max(...ys, NOW - 20);
+  dom.c0 = cfun(dom.y0) - (cfun(dom.y1) - cfun(dom.y0)) * 0.03; dom.c1 = cfun(dom.y1) + (cfun(dom.y1) - cfun(dom.y0)) * 0.03;
+  if (S.sel && !byLabel.has(S.sel.label)) S.sel = null; else if (S.sel) S.sel = byLabel.get(S.sel.label);
+  layout(animate);
+  updateSearch();
+}
+function historyPos(it) { return { x: timeX(it.year), y: it.layer * LH, z: (hash01(it.label) - 0.5) * 2 * (ZD - 0.3) }; }
+let kwCache = null;
+function keywordLayout() {
+  const n = items.length, P = items.map((it) => ({ x: (hash01(it.label, 1) - 0.5) * 6, y: (hash01(it.label, 2) - 0.5) * 6, z: (hash01(it.label, 3) - 0.5) * 6 }));
+  const idx = new Map(items.map((it, i) => [it, i]));
+  const E = edges.map(([a, b, w]) => [idx.get(a), idx.get(b), Math.min(w, 4)]);
+  for (let step = 0; step < 260; step += 1) {
+    const t = 1 - step / 260, F = P.map(() => ({ x: 0, y: 0, z: 0 }));
+    for (let i = 0; i < n; i += 1) for (let j = i + 1; j < n; j += 1) {
+      const dx = P[i].x - P[j].x, dy = P[i].y - P[j].y, dz = P[i].z - P[j].z, d2 = dx * dx + dy * dy + dz * dz + 0.01, f = 0.5 / d2;
+      F[i].x += dx * f; F[i].y += dy * f; F[i].z += dz * f; F[j].x -= dx * f; F[j].y -= dy * f; F[j].z -= dz * f;
+    }
+    for (const [i, j, w] of E) {
+      const dx = P[j].x - P[i].x, dy = P[j].y - P[i].y, dz = P[j].z - P[i].z, d = Math.hypot(dx, dy, dz) + 0.001, f = ((d - 1.1) * 0.06 * w) / d;
+      F[i].x += dx * f; F[i].y += dy * f; F[i].z += dz * f; F[j].x -= dx * f; F[j].y -= dy * f; F[j].z -= dz * f;
+    }
+    for (let i = 0; i < n; i += 1) {
+      const p = P[i], f = F[i];
+      f.x -= p.x * 0.02; f.y -= p.y * 0.02; f.z -= p.z * 0.02;
+      const mag = Math.hypot(f.x, f.y, f.z), lim = 0.4 * t + 0.02, s = mag > lim ? lim / mag : 1;
+      p.x += f.x * s; p.y += f.y * s; p.z += f.z * s;
+    }
+  }
+  const r = Math.max(...P.map((p) => Math.hypot(p.x, p.y, p.z)), 1), k = 5 / r;
+  return P.map((p) => ({ x: p.x * k, y: p.y * k * 0.8 + 1.6, z: p.z * k }));
+}
+let anim = null;
+function layout(animate) {
+  const kw = S.mode === "keyword" ? keywordLayout() : null;
+  items.forEach((it, i) => {
+    const to = kw ? kw[i] : historyPos(it);
+    it.from = it.pos ? { ...it.pos } : { ...to };
+    it.to = to;
+    if (!it.pos) it.pos = { ...to };
+  });
+  anim = animate ? { t0: performance.now(), dur: 800 } : null;
+  if (!animate) for (const it of items) it.pos = { ...it.to };
+  dirty = true;
+}
+const visible = (it) => it.pages.some((pi) => !store.pages[pi]?.hidden);
+
+// ---------- カメラ ----------
+const cv = $("map"), ctx = cv.getContext("2d");
+let w = 0, h = 0, dpr = 1, F = 400, dirty = true;
+const cam = { tx: 0, ty: 0.8, tz: 0, yaw: -0.28, pitch: 0.34, dist: 16 };
+const vel = { px: 0, py: 0, yaw: 0, pitch: 0, zoom: 0 };
+let fly = null;
+function resize() {
+  dpr = Math.min(devicePixelRatio || 1, 2); w = innerWidth; h = innerHeight;
+  cv.width = w * dpr; cv.height = h * dpr; F = Math.min(w, h) * 1.05; dirty = true; drawEra();
+}
+let cyT = 0, cyC = 0;
+function viewBounds() {
+  const top = $("top").getBoundingClientRect().bottom + 16;
+  const bot = sheetState === "peek" ? (S.mode === "history" ? $("era").getBoundingClientRect().top : innerHeight - 80) - 16 : innerHeight - (sheet.offsetHeight - sheetY(sheetState)) - 16;
+  return [top, Math.max(bot, top + 120)];
+}
+function updateCy() { const [a, b] = viewBounds(); cyT = (a + b) / 2; if (!cyC) cyC = cyT; dirty = true; }
+const cx = () => w / 2, cy = () => cyC;
+function proj(x, y, z) {
+  const dx = x - cam.tx, dy = y - cam.ty, dz = z - cam.tz, cyw = Math.cos(cam.yaw), syw = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const x1 = dx * cyw - dz * syw, z1 = dx * syw + dz * cyw;
+  const y2 = dy * cp + z1 * sp, z2 = -dy * sp + z1 * cp, D = z2 + cam.dist;
+  return { x: x1, y: y2, D };
+}
+const toScreen = (c) => [cx() + (F * c.x) / c.D, cy() - (F * c.y) / c.D];
+const NEAR = 0.3;
+function seg(a, b) {
+  let A = proj(a[0], a[1], a[2]), B = proj(b[0], b[1], b[2]);
+  if (A.D < NEAR && B.D < NEAR) return null;
+  if (A.D < NEAR || B.D < NEAR) {
+    const t = (NEAR - A.D) / (B.D - A.D), M = { x: A.x + (B.x - A.x) * t, y: A.y + (B.y - A.y) * t, D: NEAR };
+    if (A.D < NEAR) A = M; else B = M;
+  }
+  return [...toScreen(A), ...toScreen(B), (A.D + B.D) / 2];
+}
+const fog = (D) => clamp(1.25 - (D - cam.dist * 0.5) / (cam.dist * 1.7), 0.1, 1);
+function panPx(dx, dy) {
+  const k = cam.dist / F, cyw = Math.cos(cam.yaw), syw = Math.sin(cam.yaw), g = k / Math.max(Math.sin(cam.pitch), 0.3);
+  cam.tx -= cyw * dx * k; cam.tz += syw * dx * k;
+  cam.tx += syw * dy * g; cam.tz += cyw * dy * g;
+  limitTarget();
+}
+function limitTarget() { cam.tx = clamp(cam.tx, -W - 3, W + 3); cam.tz = clamp(cam.tz, -8, 8); }
+const rotPx = (dx) => { cam.yaw += dx * 0.006; };
+const tiltPx = (dy) => { cam.pitch = clamp(cam.pitch + dy * 0.005, 0.03, 1.45); };
+const zoomBy = (f) => { cam.dist = clamp(cam.dist * f, 1.5, 60); };
+function flyTo(to, dur = 650) {
+  vel.px = vel.py = vel.yaw = vel.pitch = vel.zoom = 0;
+  const from = { ...cam };
+  if (to.yaw !== undefined) { let d = to.yaw - from.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); to.yaw = from.yaw + d; }
+  fly = { from, to: { ...from, ...to }, t0: performance.now(), dur };
+}
+const HOME = { yaw: -0.95, pitch: 0.42 };
+function fitView(list = items.filter(visible), dur) {
+  if (!list.length) return;
+  const P = list.map((i) => i.to || i.pos);
+  const xs = P.map((p) => p.x), ys = P.map((p) => p.y), zs = P.map((p) => p.z);
+  const mid = (a) => (Math.min(...a) + Math.max(...a)) / 2;
+  const ang = S.mode === "history" ? HOME : { yaw: cam.yaw, pitch: 0.3 };
+  const tgt = { tx: mid(xs), ty: mid(ys), tz: mid(zs), ...ang };
+  // 画面に全部収まる距離を探す（上のバーと下の操作部分を避ける）
+  const [top, bot] = viewBounds();
+  const keep = { ...cam }, cyKeep = cyC; cyC = cyT;
+  const fits = (d) => {
+    Object.assign(cam, tgt, { dist: d });
+    return P.every((p) => { const c = proj(p.x, p.y, p.z); if (c.D < NEAR) return false; const [sx, sy] = toScreen(c); return sx > 24 && sx < w - 24 && sy > top && sy < bot; });
+  };
+  let lo = 1.5, hi = 80;
+  if (fits(lo)) hi = lo; else for (let i = 0; i < 24; i += 1) { const m = (lo + hi) / 2; if (fits(m)) hi = m; else lo = m; }
+  Object.assign(cam, keep); cyC = cyKeep;
+  flyTo({ ...tgt, dist: Math.max(hi, 2.5) }, dur);
+}
+// ---------- 描画 ----------
+let labelSet = [];
+const widthCache = new Map();
+const tw = (t, font) => { const k = font + t; if (!widthCache.has(k)) { ctx.font = font; widthCache.set(k, ctx.measureText(t).width); } return widthCache.get(k); };
+let lastT = performance.now();
+function frame(t) {
+  const dt = Math.min(t - lastT, 50); lastT = t;
+  if (fly) {
+    const k = ease(clamp((t - fly.t0) / fly.dur, 0, 1));
+    for (const key of ["tx", "ty", "tz", "yaw", "pitch"]) cam[key] = fly.from[key] + (fly.to[key] - fly.from[key]) * k;
+    cam.dist = Math.exp(Math.log(fly.from.dist) + (Math.log(fly.to.dist) - Math.log(fly.from.dist)) * k);
+    if (k >= 1) fly = null; dirty = true;
+  } else if (!dragging && (vel.px || vel.py || vel.yaw || vel.pitch || vel.zoom)) {
+    panPx(vel.px * dt, vel.py * dt); rotPx(vel.yaw * dt); tiltPx(vel.pitch * dt); zoomBy(Math.exp(vel.zoom * dt));
+    const f = Math.exp(-dt / 320);
+    for (const k in vel) { vel[k] *= f; if (Math.abs(vel[k]) < 0.004) vel[k] = 0; }
+    dirty = true;
+  }
+  if (anim) {
+    const k = ease(clamp((t - anim.t0) / anim.dur, 0, 1));
+    for (const it of items) for (const a of ["x", "y", "z"]) it.pos[a] = it.from[a] + (it.to[a] - it.from[a]) * k;
+    if (k >= 1) anim = null; dirty = true;
+  }
   for (const it of items) {
-    const cur = store.items[it.label] || { label: it.label, years: [], count: 0, snippets: [], pages: [] };
-    cur.years = [...cur.years, ...Array(Math.min(it.count, 5)).fill(it.year), it.yearMin, it.yearMax].slice(-40);
-    cur.count += it.count;
-    cur.pages = [...new Set([...cur.pages, id])];
-    cur.snippets = [...cur.snippets, ...it.snippets.map((s) => ({ ...s, pageId: id }))].slice(-6);
-    store.items[it.label] = cur;
+    const tv = visible(it) ? 1 : 0;
+    if (it.v !== tv) { it.v += clamp(tv - it.v, -dt / 300, dt / 300); dirty = true; }
   }
-  for (const [a, b, w] of edges) { const k = [a, b].sort().join("\u0000"); store.edges[k] = (store.edges[k] || 0) + w; }
-  save(); render();
-  status(`「${cut(title, 24)}」から ${items.length} 件を追加しました。`, "ok");
-  $("text").value = ""; $("title").value = "";
-  $("map").scrollIntoView({ behavior: "smooth", block: "start" });
+  if (Math.abs(cyT - cyC) > 0.5) { cyC += (cyT - cyC) * Math.min(1, dt / 140); dirty = true; }
+  if (labelsMoving) dirty = true;
+  if (dirty) { dirty = false; draw(dt); drawEra(); }
+  requestAnimationFrame(frame);
 }
-
-function render() {
-  renderer.setData(viewData());
-  $("count").textContent = store.pages.length ? `${store.pages.length}件の文章 ・ ${Object.keys(store.items).length}項目` : "";
-  $("layers").innerHTML = store.pages.map((p, i) =>
-    `<li><i style="background:${PALETTE[i % PALETTE.length]}"></i><span>${esc(cut(p.title, 36))}</span><small>${p.itemCount}件</small><button data-del="${esc(p.id)}" aria-label="削除">×</button></li>`).join("");
-  if (!store.pages.length) showDetail(null);
-}
-
-function removePage(id) {
-  store.pages = store.pages.filter((p) => p.id !== id);
-  for (const [k, it] of Object.entries(store.items)) {
-    it.pages = it.pages.filter((p) => p !== id);
-    it.snippets = it.snippets.filter((s) => s.pageId !== id);
-    if (!it.pages.length) delete store.items[k];
+let labelsMoving = false;
+function draw(dt) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  if (S.guides) { gbuf = new Map(); S.mode === "history" ? drawHistoryGuides() : drawKeywordGuides(); flushGuides(); }
+  const q = S.q, sel = S.sel, selN = new Set(sel ? sel.nb.map(([b]) => b) : []);
+  // ノードの投影
+  const P = [];
+  for (const it of items) {
+    if (it.v <= 0.01) continue;
+    const c = proj(it.pos.x, it.pos.y, it.pos.z);
+    if (c.D < NEAR) continue;
+    const [sx, sy] = toScreen(c);
+    const rw = S.mode === "keyword" ? 0.06 + 0.045 * Math.sqrt(it.count) : 0.06 + 0.022 * Math.sqrt(it.count);
+    const match = !q || it.match;
+    let a = fog(c.D) * it.v * (match ? 1 : 0.13);
+    if (sel && it !== sel && !selN.has(it)) a *= 0.45;
+    Object.assign(it, { sx, sy, D: c.D, sr: clamp((F * rw) / c.D, 2, 26), alpha: a });
+    P.push(it);
   }
-  save(); render(); showDetail(null);
-}
-
-function showDetail(item) {
-  const box = $("detail");
-  if (!item) { box.hidden = true; return; }
-  const pages = new Map(store.pages.map((p) => [p.id, p]));
-  const range = item.yearMin !== item.yearMax ? `${fmtYear(item.yearMin)}〜${fmtYear(item.yearMax)}` : fmtYear(item.year);
-  const rel = Object.entries(store.edges).map(([k, w]) => [k.split("\u0000"), w]).filter(([p]) => p.includes(item.label))
-    .sort((a, b) => b[1] - a[1]).slice(0, 12).map(([p]) => p.find((x) => x !== item.label)).filter((x) => store.items[x]);
-  box.innerHTML = `<div class="dh"><h3>${esc(item.label)}</h3><button id="closeDetail" aria-label="閉じる">×</button></div>
-    <p class="meta">${range} ・ ${item.count}回登場 ・ ${item.pages.length}件の文章</p>
-    ${item.snippets.map((s) => `<blockquote><b>${fmtYear(s.year)}</b> ${esc(s.text)}<small>${(() => { const p = pages.get(s.pageId); if (!p) return ""; const t = esc(cut(p.title, 30)); return p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${t}</a>` : t; })()}</small></blockquote>`).join("")}
-    ${rel.length ? `<div class="rel">${rel.map((r) => `<button data-label="${esc(r)}">${esc(r)}</button>`).join("")}</div>` : ""}`;
-  box.hidden = false;
-}
-
-function markdown() {
-  const { items } = viewData();
-  const pages = new Map(store.pages.map((p) => [p.id, p]));
-  const out = ["# Notestrata 年表", ""];
-  for (const it of items.sort((a, b) => a.year - b.year)) {
-    out.push(`## ${fmtYear(it.year)}｜[[${it.label}]]`, ...it.snippets.slice(0, 2).map((s) => { const p = pages.get(s.pageId); return `- ${s.text}${p?.url ? `（[出典](${p.url})）` : ""}`; }), "");
+  // つながり
+  const inP = new Set(P);
+  ctx.lineWidth = 1;
+  for (const [A, B, wt] of edges) {
+    if (A.alpha === undefined || A.v < 0.01 || B.v < 0.01 || !inP.has(A) && !inP.has(B)) continue;
+    const hot = sel && (A === sel || B === sel);
+    if (q && !(A.match && B.match) && !hot) continue;
+    const s = seg([A.pos.x, A.pos.y, A.pos.z], [B.pos.x, B.pos.y, B.pos.z]);
+    if (!s) continue;
+    const a = hot ? 0.85 : Math.min(0.06 + 0.05 * wt, 0.28) * fog(s[4]) * Math.min(A.v, B.v) * (sel ? 0.4 : 1);
+    ctx.strokeStyle = hot ? `rgba(255,196,77,${a})` : `rgba(160,190,230,${a})`;
+    ctx.lineWidth = hot ? 1.6 : 1;
+    ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); ctx.stroke();
   }
-  const src = store.pages.filter((p) => p.url);
-  if (src.length) out.push("## 出典", ...src.map((p) => `- [${p.title}](${p.url})`));
-  return out.join("\n");
+  // 期間のバー（歴史モード）
+  if (S.mode === "history" && !anim) for (const it of P) {
+    if (it.yearMax - it.yearMin < 2 || it.alpha < 0.2) continue;
+    const s = seg([timeX(it.yearMin), it.pos.y, it.pos.z], [timeX(it.yearMax), it.pos.y, it.pos.z]);
+    if (!s) continue;
+    ctx.strokeStyle = colorOf(it, it.alpha * 0.35); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); ctx.stroke();
+  }
+  // ノード（奥から）
+  P.sort((a, b) => b.D - a.D);
+  for (const it of P) {
+    ctx.globalAlpha = it.alpha;
+    ctx.fillStyle = colorOf(it, 1);
+    ctx.beginPath(); ctx.arc(it.sx, it.sy, it.sr, 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1; ctx.stroke();
+    if (it === sel) { ctx.globalAlpha = 1; ctx.strokeStyle = "#ffc44d"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(it.sx, it.sy, it.sr + 5, 0, 7); ctx.stroke(); }
+  }
+  ctx.globalAlpha = 1;
+  drawLabels(P, dt, selN);
+}
+const colorOf = (it, a) => { const c = store.pages[it.layer]?.color || "#48a8ff"; return a >= 1 ? c : c + Math.round(clamp(a, 0, 1) * 255).toString(16).padStart(2, "0"); };
+function drawLabels(P, dt, selN) {
+  const q = S.q, sel = S.sel, placed = [];
+  const topY = $("top").getBoundingClientRect().bottom + 4;
+  const pr = (it) => (it === sel ? 1e9 : selN.has(it) ? 1e8 + it.count : q && it.match ? 1e7 + it.count : (it.count * 3 + it.nb.length) * (F / it.D));
+  const order = [...P].sort((a, b) => pr(b) - pr(a));
+  const want = new Set();
+  for (const it of order) {
+    if (S.labels === "none" && it !== sel) continue;
+    if (it.alpha < 0.25 && it !== sel) continue;
+    if (q && !it.match && it !== sel) continue;
+    const big = it === sel || selN.has(it) || (q && it.match);
+    const font = big ? "700 13px system-ui,sans-serif" : "12px system-ui,sans-serif";
+    const tx = it.label.length > 22 ? it.label.slice(0, 21) + "…" : it.label;
+    const bw = tw(tx, font) + 10, bh = 20;
+    let x = it.sx + it.sr + 4;
+    if (x + bw > w - 6) x = it.sx - it.sr - 4 - bw;
+    x = clamp(x, 6, w - 6 - bw);
+    const y = it.sy - bh / 2;
+    if (y < topY || y > h - 10 || it.sx < -4 || it.sx > w + 4) continue;
+    const r = [x, y, x + bw, y + bh];
+    const hit = placed.some((p) => r[0] < p[2] && r[2] > p[0] && r[1] < p[3] && r[3] > p[1]) || P.some((o) => o !== it && o.sr > 3 && o.sx > r[0] && o.sx < r[2] && o.sy > r[1] && o.sy < r[3] && o.D < it.D);
+    if (S.labels === "auto" && hit && it !== sel) continue;
+    placed.push(r); want.add(it);
+    it.lr = { x, y, bw, bh, tx, font, big };
+  }
+  labelsMoving = false;
+  const inP = new Set(P); let curFont = "";
+  ctx.textBaseline = "middle";
+  for (const it of items) {
+    const t = want.has(it) ? 1 : 0;
+    if (it.la !== t) { it.la += clamp(t - it.la, -dt / 160, dt / 160); labelsMoving = true; }
+    if (it.la <= 0.01 || !it.lr || it.alpha === undefined || it.v < 0.01) continue;
+    const { x, y, bw, bh, tx, font, big } = it.lr;
+    if (!want.has(it) && !inP.has(it)) continue;
+    const a = it.la * Math.max(it.alpha, big ? 1 : 0.5);
+    ctx.globalAlpha = a * 0.75; ctx.fillStyle = "#0b0f14";
+    ctx.beginPath(); ctx.roundRect(x, y, bw, bh, 6); ctx.fill();
+    ctx.globalAlpha = a; ctx.fillStyle = it === sel ? "#ffc44d" : big ? "#fff" : "#dfe6ee"; if (font !== curFont) { ctx.font = font; curFont = font; }
+    ctx.fillText(tx, x + 5, y + bh / 2 + 1);
+  }
+  ctx.globalAlpha = 1;
+}
+// 補助線はまとめて描く（線ごとに描くとスマホで重い）。濃さは20段階に丸めて、同じ見た目の線を1回で描く
+let gbuf = null;
+function flushGuides() {
+  const b = gbuf; gbuf = null;
+  for (const g of b.values()) {
+    ctx.strokeStyle = g.style; ctx.lineWidth = g.width; ctx.setLineDash(g.dash || []);
+    ctx.beginPath(); for (const s of g.segs) { ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); } ctx.stroke();
+  }
+  ctx.setLineDash([]);
+}
+function line(a, b, style, width = 1, dash = null) {
+  const s = seg(a, b); if (!s) return null;
+  const f = fog(s[4]);
+  if (gbuf) {
+    const st = style.replace("A", (Math.round(f * 20) / 20).toFixed(2)), k = st + width + (dash || "");
+    let g = gbuf.get(k); if (!g) gbuf.set(k, (g = { style: st, width, dash, segs: [] }));
+    g.segs.push(s); return s;
+  }
+  ctx.strokeStyle = style.replace("A", f.toFixed(3)); ctx.lineWidth = width; ctx.setLineDash(dash || []);
+  ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); ctx.stroke(); ctx.setLineDash([]);
+  return s;
+}
+function yearTicks(pxOf, minGap) {
+  const levels = [5000, 1000, 500, 100, 50, 10, 5, 1], acc = [];
+  for (const st of levels) {
+    const a = Math.ceil(dom.y0 / st) * st, b = Math.floor(dom.y1 / st) * st;
+    if ((b - a) / st > 2500) continue;
+    for (let y = a; y <= b; y += st) {
+      if (acc.some((t) => t.y === y)) continue;
+      const p = pxOf(y); if (p == null) continue;
+      if (acc.every((t) => Math.hypot(t.p[0] - p[0], t.p[1] - p[1]) >= minGap)) acc.push({ y, p });
+    }
+  }
+  return acc;
+}
+function drawHistoryGuides() {
+  const xL = -W - 0.3, xR = W + 0.3, top = Math.max(store.pages.length - 1, 0) * LH + 0.8;
+  for (let z = -ZD; z <= ZD + 0.01; z += 0.55) line([xL, FLOOR, z], [xR, FLOOR, z], "rgba(120,140,165,A)", 1, [4, 6]);
+  line([xL, FLOOR, ZD], [xR, FLOOR, ZD], "rgba(170,185,205,A)", 1.5);
+  // 年の目盛り：ズームに合わせて細かくし、重なるものは間引く
+  const ticks = yearTicks((y) => {
+    const c = proj(timeX(y), FLOOR, ZD); if (c.D < NEAR) return null;
+    const p = toScreen(c); return p[0] < -40 || p[0] > w + 40 || p[1] < -40 || p[1] > h + 40 ? null : p;
+  }, 54);
+  for (const t of ticks) {
+    const x = timeX(t.y);
+    line([x, FLOOR, -ZD], [x, FLOOR, ZD], "rgba(120,140,165,A)", 1, [3, 6]);
+    line([x, FLOOR, -ZD], [x, top, -ZD], "rgba(120,140,165,A)", 1);
+  }
+  // 年の数字は線のあとに描く
+  const old = gbuf; gbuf = null;
+  store.pages.forEach((p, i) => { if (!p.hidden) line([xL, i * LH, -ZD], [xR, i * LH, -ZD], "rgba(120,140,165,A)", 0.6, [2, 8]); });
+  gbuf = old; if (gbuf) flushGuides();
+  ctx.font = "12px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const t of ticks) {
+    const c = proj(timeX(t.y), FLOOR, ZD);
+    ctx.fillStyle = `rgba(190,200,215,${fog(c.D)})`;
+    ctx.fillText(shortYear(t.y), t.p[0], t.p[1] + 6);
+  }
+  ctx.textAlign = "start"; gbuf = new Map();
+}
+function drawKeywordGuides() {
+  const y = -3.2;
+  for (let i = -7; i <= 7; i += 1) {
+    line([i, y, -7], [i, y, 7], "rgba(120,140,165,A)", 1, i % 7 ? [3, 7] : null);
+    line([-7, y, i], [7, y, i], "rgba(120,140,165,A)", 1, i % 7 ? [3, 7] : null);
+  }
 }
 
-const renderer = new StrataRenderer($("map"), { onPick: showDetail });
-render();
+// ---------- 時代スライダー ----------
+const era = $("era"), ec = $("eraC"), ectx = ec.getContext("2d");
+const ePad = 14;
+const eX = (x, ew) => ePad + ((x + W) / (2 * W)) * (ew - 2 * ePad);
+function drawEra() {
+  if (S.mode !== "history") return;
+  const r = era.getBoundingClientRect(), ew = r.width, eh = r.height;
+  if (!ew) return;
+  if (ec.width !== Math.round(ew * dpr)) { ec.width = ew * dpr; ec.height = eh * dpr; }
+  ectx.setTransform(dpr, 0, 0, dpr, 0, 0); ectx.clearRect(0, 0, ew, eh);
+  // 項目の密度
+  const bins = new Array(Math.max(10, Math.floor((ew - 2 * ePad) / 4))).fill(0);
+  for (const it of items) if (visible(it)) { const b = Math.floor(((it.pos.x + W) / (2 * W)) * bins.length); if (b >= 0 && b < bins.length) bins[b] += 1; }
+  const mx = Math.max(...bins, 1);
+  ectx.fillStyle = "rgba(72,168,255,.45)";
+  bins.forEach((v, i) => { if (!v) return; const bh = 3 + (v / mx) * 16; ectx.fillRect(ePad + (i * (ew - 2 * ePad)) / bins.length, eh - 6 - bh, 3, bh); });
+  // 見えている範囲
+  const half = ((w / 2) * cam.dist) / F, a = eX(cam.tx - half, ew), b = eX(cam.tx + half, ew);
+  ectx.fillStyle = "rgba(255,196,77,.10)"; ectx.fillRect(a, 4, b - a, eh - 8);
+  // 目盛り
+  ectx.font = "11px system-ui,sans-serif"; ectx.textBaseline = "top"; ectx.fillStyle = "#8d98a5"; ectx.textAlign = "center";
+  for (const t of yearTicks((y) => [eX(timeX(y), ew), 0], 46)) { ectx.fillText(shortYear(t.y), t.p[0], 5); ectx.fillRect(t.p[0] - 0.5, 20, 1, 4); }
+  // 現在地
+  const cxp = eX(cam.tx, ew), yr = clamp(Math.round(xYear(cam.tx)), Math.round(dom.y0), Math.round(dom.y1)), lbl = fmtYear(yr);
+  ectx.fillStyle = "#ffc44d"; ectx.fillRect(cxp - 1, 2, 2, eh - 4);
+  ectx.font = "700 12px system-ui,sans-serif"; const lw = ectx.measureText(lbl).width + 12, lx = clamp(cxp - lw / 2, 2, ew - lw - 2);
+  ectx.fillStyle = "#ffc44d"; ectx.beginPath(); ectx.roundRect(lx, eh - 20, lw, 17, 8); ectx.fill();
+  ectx.fillStyle = "#04121f"; ectx.textBaseline = "middle"; ectx.fillText(lbl, lx + lw / 2, eh - 11);
+  ectx.textAlign = "start";
+}
+let eraDrag = false;
+const eraSet = (e) => { const r = era.getBoundingClientRect(); const x = ((e.clientX - r.left - ePad) / (r.width - 2 * ePad)) * 2 * W - W; fly = null; vel.px = vel.py = 0; cam.tx = clamp(x, -W, W); dirty = true; };
+era.addEventListener("pointerdown", (e) => { era.setPointerCapture(e.pointerId); eraDrag = true; hideHint();
+  const r = era.getBoundingClientRect(), x = ((e.clientX - r.left - ePad) / (r.width - 2 * ePad)) * 2 * W - W; flyTo({ tx: clamp(x, -W, W) }, 300); });
+era.addEventListener("pointermove", (e) => { if (eraDrag) eraSet(e); });
+era.addEventListener("pointerup", () => { eraDrag = false; });
+era.addEventListener("pointercancel", () => { eraDrag = false; });
 
-$("add").addEventListener("click", () => {
-  const v = $("text").value.trim();
-  if (/^https?:\/\/\S+$/.test(v)) { $("text").value = ""; return handleShared({ title: $("title").value, url: v }); }
-  addText($("title").value, $("text").value);
+// ---------- タッチ操作 ----------
+const pts = new Map();
+let dragging = false, moved = false, downT = 0, lastMove = 0, lastTap = { t: 0, x: 0, y: 0 };
+const geom = () => { const [a, b] = [...pts.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(b.x - a.x, b.y - a.y), ang: Math.atan2(b.y - a.y, b.x - a.x) }; };
+const smooth = (k, v) => { vel[k] = vel[k] * 0.5 + v * 0.5; };
+cv.addEventListener("contextmenu", (e) => e.preventDefault());
+cv.addEventListener("pointerdown", (e) => {
+  cv.setPointerCapture(e.pointerId); hideHint();
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, btn: e.button, shift: e.shiftKey });
+  fly = null; for (const k in vel) vel[k] = 0;
+  dragging = true; if (pts.size === 1) { moved = false; downT = performance.now(); }
 });
-$("file").addEventListener("change", async (e) => {
-  const f = e.target.files[0]; if (!f) return;
-  $("title").value = f.name.replace(/\.[^.]+$/, "");
-  $("text").value = (await f.text()).slice(0, 400000);
-  e.target.value = "";
-  status("ファイルを読み込みました。「マップに追加」を押してください。");
+cv.addEventListener("pointermove", (e) => {
+  const p = pts.get(e.pointerId); if (!p) return;
+  const now = performance.now(), dt = Math.max(now - lastMove, 8); lastMove = now;
+  if (pts.size === 1) {
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    if (Math.hypot(p.x - p.sx, p.y - p.sy) > 6) moved = true;
+    if (!moved) return;
+    const rotate = p.btn === 2 || p.shift || (e.pointerType !== "mouse" && S.oneFinger === "rotate") || (e.pointerType === "mouse" && S.oneFinger === "rotate" && p.btn === 0);
+    if (rotate) { rotPx(dx); tiltPx(dy); smooth("yaw", dx / dt); smooth("pitch", dy / dt); }
+    else { panPx(dx, dy); smooth("px", dx / dt); smooth("py", dy / dt); }
+  } else {
+    const g0 = geom(); p.x = e.clientX; p.y = e.clientY; const g1 = geom(); moved = true;
+    const twist = Math.atan2(Math.sin(g1.ang - g0.ang), Math.cos(g1.ang - g0.ang)), z = g0.d / Math.max(g1.d, 1), dx = g1.x - g0.x, dy = g1.y - g0.y;
+    cam.yaw -= twist; smooth("yaw", (-twist / 0.006) / dt);
+    zoomBy(z); smooth("zoom", Math.log(z) / dt);
+    tiltPx(dy); smooth("pitch", dy / dt);
+    panPx(dx, 0); smooth("px", dx / dt);
+  }
+  dirty = true;
 });
-document.querySelectorAll("[data-sample]").forEach((b) => b.addEventListener("click", () => {
-  const s = SAMPLES[b.dataset.sample];
-  if (store.pages.some((p) => p.title === s.title)) return status("このサンプルはもう入っています。", "err");
-  addText(s.title, s.text);
-}));
-$("timeScale").addEventListener("click", () => {
-  const next = renderer.timeScale === "compressed" ? "linear" : "compressed";
-  renderer.setTimeScale(next);
-  $("timeScale").textContent = next === "compressed" ? "時間軸：圧縮" : "時間軸：均等";
-});
-$("panMode").addEventListener("click", () => {
-  renderer.panMode = !renderer.panMode;
-  $("panMode").textContent = renderer.panMode ? "指：移動" : "指：回転";
-  $("panMode").classList.toggle("on", renderer.panMode);
-});
-$("fit").addEventListener("click", () => renderer.reset());
-$("copyMd").addEventListener("click", async () => {
-  if (!store.pages.length) return status("まだ何もありません。", "err");
-  try { await navigator.clipboard.writeText(markdown()); status("年表をMarkdownでコピーしました。Obsidianに貼り付けられます。", "ok"); }
-  catch { status("コピーできませんでした。", "err"); }
-});
-$("clear").addEventListener("click", () => {
-  const b = $("clear");
-  if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = "もう一度押すと全部消えます"; setTimeout(() => { delete b.dataset.armed; b.textContent = "全部消す"; }, 4000); return; }
-  store = { pages: [], items: {}, edges: {} }; save(); render(); status("マップを空にしました。");
-  delete b.dataset.armed; b.textContent = "全部消す";
-});
-document.body.addEventListener("click", (e) => {
-  const d = e.target.closest("[data-del]"); if (d) return removePage(d.dataset.del);
-  const r = e.target.closest("[data-label]"); if (r) { renderer.select(r.dataset.label); $("map").scrollIntoView({ behavior: "smooth", block: "start" }); }
-  if (e.target.id === "closeDetail") { renderer.select(null); }
-});
+function up(e) {
+  const p = pts.get(e.pointerId); if (!p) return;
+  const was = pts.size; pts.delete(e.pointerId);
+  if (pts.size) { for (const k in vel) vel[k] = 0; return; }
+  dragging = false;
+  if (performance.now() - lastMove > 70) for (const k in vel) vel[k] = 0;
+  if (was === 1 && !moved && e.type === "pointerup" && performance.now() - downT < 400) tap(e.clientX, e.clientY);
+}
+cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+cv.addEventListener("wheel", (e) => { e.preventDefault(); fly = null; zoomBy(Math.exp(e.deltaY * 0.0015)); dirty = true; }, { passive: false });
+function pick(x, y) {
+  let best = null, bd = 1e9;
+  for (const it of items) {
+    if (it.alpha === undefined || it.v < 0.5 || it.alpha < 0.08 || it.D < NEAR) continue;
+    const d = Math.hypot(it.sx - x, it.sy - y);
+    if (d < Math.max(20, it.sr + 8) && d < bd) { bd = d; best = it; }
+    if (it.la > 0.5 && it.lr && x >= it.lr.x && x <= it.lr.x + it.lr.bw && y >= it.lr.y && y <= it.lr.y + it.lr.bh) { best = it; bd = 0; }
+  }
+  return best;
+}
+function tap(x, y) {
+  const now = performance.now(), dbl = now - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30;
+  lastTap = { t: dbl ? 0 : now, x, y };
+  const it = pick(x, y);
+  if (dbl) {
+    if (it) flyTo({ tx: it.pos.x, ty: it.pos.y, tz: it.pos.z, dist: Math.max(cam.dist * 0.5, 2.5) });
+    else flyTo({ dist: Math.max(cam.dist * 0.6, 2.5) });
+    return;
+  }
+  if (it) select(it, false); else if (S.sel) { S.sel = null; showSummary(); setSheet("peek"); dirty = true; }
+}
 
+// ---------- ボトムシート ----------
+const sheet = $("sheet"), body = $("body"), peek = $("peek");
+let sheetState = "peek", view = "summary";
+const peekH = () => 62 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sab")) || 0);
+function sheetY(st) { const H = sheet.offsetHeight; return st === "full" ? 0 : st === "half" ? H - Math.min(innerHeight * 0.48, H) : H - 62; }
+function setSheet(st) { sheetState = st; sheet.classList.remove("drag"); sheet.style.transform = `translateY(${sheetY(st)}px)`; if (st === "peek") body.scrollTop = 0; updateCy(); }
+let sd = null;
+$("grab").addEventListener("pointerdown", (e) => { $("grab").setPointerCapture(e.pointerId); sd = { y0: e.clientY, base: sheetY(sheetState), t: performance.now(), last: e.clientY, v: 0, moved: false }; sheet.classList.add("drag"); });
+$("grab").addEventListener("pointermove", (e) => {
+  if (!sd) return; const dy = e.clientY - sd.y0; if (Math.abs(dy) > 5) sd.moved = true;
+  const now = performance.now(); sd.v = (e.clientY - sd.last) / Math.max(now - sd.t, 8); sd.t = now; sd.last = e.clientY;
+  sheet.style.transform = `translateY(${clamp(sd.base + dy, 0, sheet.offsetHeight - 62)}px)`;
+});
+$("grab").addEventListener("pointerup", (e) => {
+  if (!sd) return; const cur = clamp(sd.base + e.clientY - sd.y0, 0, sheet.offsetHeight - 62);
+  if (!sd.moved) setSheet(sheetState === "peek" ? "half" : "peek");
+  else { const proj2 = cur + sd.v * 180; const opts = ["full", "half", "peek"].map((s) => [s, Math.abs(sheetY(s) - proj2)]).sort((a, b) => a[1] - b[1]); setSheet(opts[0][0]); }
+  sd = null;
+});
+$("grab").addEventListener("pointercancel", () => { sd = null; setSheet(sheetState); });
 
+function hl(text, word) { const t = esc(text), k = esc(word); return k ? t.split(k).join(`<mark>${k}</mark>`) : t; }
+function pageChip(pi) { const p = store.pages[pi]; return p ? `<span class="chip"><i style="background:${p.color}"></i>${esc(p.title.length > 18 ? p.title.slice(0, 17) + "…" : p.title)}</span>` : ""; }
+const srcLink = (p) => !p ? "" : p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(p.title)}</a>` : esc(p.title);
+function select(it, flyIt = true) {
+  S.sel = it; view = "detail"; dirty = true;
+  const span = it.yearMax - it.yearMin > 1 ? `${fmtYear(it.yearMin)}〜${fmtYear(it.yearMax)}` : fmtYear(it.year);
+  peek.innerHTML = `<i style="width:12px;height:12px;border-radius:4px;background:${store.pages[it.layer]?.color}"></i><b>${esc(it.label)}</b><small>${esc(span)}</small>`;
+  body.innerHTML = `<h2>${esc(it.label)}</h2><p class="meta">${esc(span)} ・ 出現 ${it.count}回 ・ つながり ${it.nb.length}件</p>
+    <div class="chips">${[...new Set(it.pages)].map(pageChip).join("")}</div>
+    <h3>本文での出てき方</h3>${it.snippets.map((s) => `<blockquote>${hl(s.text, it.label)}<small>${esc(fmtYear(s.year))} ・ ${srcLink(store.pages[s.page])}</small></blockquote>`).join("")}
+    ${it.nb.length ? `<h3>関連するキーワード</h3><div class="chips">${it.nb.slice(0, 16).map(([b]) => `<button class="chip" data-go="${esc(b.label)}">${esc(b.label)}</button>`).join("")}</div>` : ""}`;
+  if (sheetState === "peek") setSheet("half");
+  if (flyIt) flyTo({ tx: it.pos.x, ty: it.pos.y, tz: it.pos.z, dist: Math.min(cam.dist, S.mode === "history" ? 7 : 9) });
+  else if (S.mode === "history") flyTo({ tx: it.pos.x, tz: it.pos.z * 0.3 }, 500);
+}
+function showSummary() {
+  view = "summary";
+  const vis = items.filter(visible), np = store.pages.filter((p) => !p.hidden).length;
+  peek.innerHTML = `<b>キーワード ${vis.length}件 ・ ページ ${np}件</b><small>上に引くと一覧</small>`;
+  const top = [...vis].sort((a, b) => b.count - a.count || b.nb.length - a.nb.length).slice(0, 30);
+  body.innerHTML = `<h3>よく出てくるキーワード</h3><ul class="list">${top.map((it) => `<li><button class="main" data-go="${esc(it.label)}"><i style="background:${store.pages[it.layer]?.color}"></i><span>${esc(it.label)}</span><small>${esc(shortYear(it.year))} ・ ${it.count}回</small></button></li>`).join("")}</ul>
+  <p class="note">${store.pages.some((p) => p.sample) ? "最初はサンプルの文章が入っています。" : ""}${isInstalled() ? "Chromeの「共有 → Notestrata」でページを追加できます。" : "右下の＋から、ページの追加方法とホーム画面への追加ができます。"}</p>`;
+}
+function showResults() {
+  view = "results";
+  const m = items.filter((it) => it.match && visible(it)).sort((a, b) => b.count - a.count);
+  peek.innerHTML = `<b>「${esc(S.q)}」の検索結果 ${m.length}件</b><small>タップで移動</small>`;
+  body.innerHTML = m.length ? `<ul class="list">${m.map((it) => `<li><button class="main" data-go="${esc(it.label)}"><i style="background:${store.pages[it.layer]?.color}"></i><span>${hl(it.label, S.q)}</span><small>${esc(shortYear(it.year))} ・ ${it.count}回</small></button></li>`).join("")}</ul>` : `<p class="note">一致するキーワードはありません。</p>`;
+}
+const SEG = (id, cur, opts) => `<div class="seg" data-set="${id}">${opts.map(([v, l]) => `<button data-v="${v}" class="${cur === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
+function showMenu() {
+  view = "menu";
+  peek.innerHTML = `<b>ページと表示設定</b>`;
+  body.innerHTML = `<h3>追加したページ（層）</h3><ul class="list">${store.pages.map((p, i) => `<li class="${p.hidden ? "hid" : ""}"><button class="main" data-eye="${i}"><i style="background:${p.color}"></i><span>${esc(p.title)}</span><small>${p.items.length}件</small></button>
+    <button class="icon" data-eye="${i}" aria-label="${p.hidden ? "表示する" : "隠す"}"><svg viewBox="0 0 24 24">${p.hidden ? '<path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-3 3.4M6.5 7.5C4.3 9 3 12 3 12s4 6 9 6a9 9 0 0 0 4-1"/>' : '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'}</svg></button>
+    <button class="icon danger" data-del="${i}" aria-label="削除"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join("")}</ul>
+  <h3>表示設定</h3>
+  <div class="opt">1本指の操作${SEG("oneFinger", S.oneFinger, [["move", "移動"], ["rotate", "回転"]])}</div>
+  <div class="opt">時間軸${SEG("scale", S.scale, [["compressed", "圧縮"], ["linear", "等間隔"]])}</div>
+  <div class="opt">ノード名${SEG("labels", S.labels, [["auto", "自動"], ["all", "全部"], ["none", "なし"]])}</div>
+  <div class="opt">補助線${SEG("guides", S.guides ? "on" : "off", [["on", "表示"], ["off", "なし"]])}</div>
+  <div class="row"><button class="btn" id="copyMd">年表をMarkdownでコピー</button><button class="btn" id="resetSamples">サンプルに戻す</button></div>
+  <p class="note">データはこのブラウザの中だけに保存されます。文章の読み取りもこの端末の中で行い、どこにも送りません（Wikipediaの記事を読むときは、記事名だけをWikipediaに送ります）。</p>`;
+  setSheet("full");
+}
+function showAdd() {
+  view = "add";
+  peek.innerHTML = `<b>文章を追加</b>`;
+  body.innerHTML = `<input type="text" id="addTitle" placeholder="タイトル（省略可）">
+  <textarea id="addText" placeholder="WikipediaのURL、または年代を含む文章を貼り付けてください。例：1925年、バウハウスはデッサウに移転した。"></textarea>
+  <div class="row"><button class="btn pri" id="addGo">マップに追加</button><label class="btn">テキストファイル<input type="file" id="addFile" accept=".txt,.md,text/plain"></label></div>
+  <p class="note" id="addMsg"></p>
+  <h3>見ているページを追加する</h3>
+  ${isInstalled() ? "" : `<p class="note" style="margin-top:0">まずこのページをアプリとして入れます。${installEvt ? "" : "Chromeの「⋮ → ホーム画面に追加」から入れられます。"}</p>${installEvt ? `<div class="row" style="margin-top:6px"><button class="btn pri" id="install">ホーム画面に追加</button></div>` : ""}`}
+  <p class="note">Chromeで読んでいるページの「⋮ → 共有 → Notestrata」で追加されます。一部だけなら、文字を長押しで選んで「共有」。Wikipediaは本文まで読み込みます。</p>
+  <h3>サンプル</h3><div class="chips">${Object.entries(SAMPLES).map(([k, s]) => `<button class="chip" data-sample="${k}">${esc(s.title.replace(/（サンプル）| \(sample\)/, ""))}</button>`).join("")}</div>`;
+  setSheet("full");
+}
+let lastAdded = null;
+function addPage(title, text, opts = {}) {
+  const p = makePage(title, text, false, opts);
+  if (!p) {
+    const msg = "年代とキーワードが見つかりませんでした。年代を含む文章で試してください。", m = $("addMsg");
+    if (m && view === "add") { m.textContent = msg; m.className = "note danger"; } else toast(msg, { err: true, long: true });
+    return;
+  }
+  store.pages.push(p); save(); build(true); lastAdded = p.id;
+  S.sel = null; showSummary(); setSheet("peek");
+  toast(`「${p.title.length > 14 ? p.title.slice(0, 13) + "…" : p.title}」から${p.items.length}件を追加しました`, { undo: true });
+  const mine = items.filter((it) => it.pages.includes(store.pages.length - 1));
+  setTimeout(() => fitView(mine, 900), 150);
+}
+let toastTimer = 0;
+function toast(t, { undo = false, err = false, busy = false, long = false } = {}) {
+  $("toastT").textContent = t; $("undo").hidden = !undo;
+  const el = $("toast"); el.classList.toggle("err", err); el.classList.toggle("busy", busy); el.classList.add("on");
+  clearTimeout(toastTimer); if (!busy) toastTimer = setTimeout(() => el.classList.remove("on"), long ? 9000 : 6000);
+}
+$("undo").addEventListener("click", () => {
+  const i = store.pages.findIndex((p) => p.id === lastAdded); if (i < 0) return;
+  store.pages.splice(i, 1); save(); build(true); showSummary(); $("toast").classList.remove("on"); fitView(undefined, 700);
+});
+body.addEventListener("click", (e) => {
+  const go = e.target.closest("[data-go]"); if (go) { const it = byLabel.get(go.dataset.go); if (it) { select(it); setSheet("half"); } return; }
+  const eye = e.target.closest("[data-eye]"); if (eye) { const p = store.pages[+eye.dataset.eye]; p.hidden = !p.hidden; save(); dirty = true; showMenu(); return; }
+  const del = e.target.closest("[data-del]"); if (del) {
+    const i = +del.dataset.del, row = del.closest("li");
+    if (!row.dataset.ask) { row.dataset.ask = 1; del.innerHTML = "削除"; del.style.width = "auto"; del.style.padding = "0 12px"; return; }
+    store.pages.splice(i, 1); save(); build(true); showMenu(); return;
+  }
+  const sg = e.target.closest("[data-set] button"); if (sg) {
+    const k = sg.parentElement.dataset.set, v = sg.dataset.v;
+    if (k === "guides") S.guides = v === "on"; else S[k] = v;
+    if (k === "scale") build(true);
+    widthCache.clear(); dirty = true; savePrefs(); showMenu(); return;
+  }
+  if (e.target.id === "resetSamples") { store.pages = []; for (const k of ["wine", "bauhaus", "rome"]) { const p = makePage(SAMPLES[k].title, SAMPLES[k].text, true); if (p) store.pages.push(p); } save(); build(true); showMenu(); fitView(undefined, 800); return; }
+  if (e.target.id === "addGo") {
+    const v = $("addText").value.trim();
+    if (/^https?:\/\/\S+$/.test(v)) { handleShared({ title: $("addTitle").value.trim(), url: v }); return; }
+    addPage($("addTitle").value.trim(), $("addText").value); return;
+  }
+  if (e.target.id === "install") { if (installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; showAdd(); }); } return; }
+  if (e.target.id === "copyMd") { navigator.clipboard.writeText(markdown()).then(() => toast("年表をMarkdownでコピーしました。Obsidianに貼り付けられます。"), () => toast("コピーできませんでした。", { err: true })); return; }
+  const sm = e.target.closest("[data-sample]"); if (sm) { const s = SAMPLES[sm.dataset.sample]; addPage(s.title, s.text); }
+});
+body.addEventListener("change", async (e) => {
+  if (e.target.id !== "addFile") return; const f = e.target.files[0]; if (!f) return;
+  addPage(f.name.replace(/\.[^.]+$/, ""), await f.text());
+});
+$("menu").addEventListener("click", () => (view === "menu" && sheetState !== "peek" ? (showSummary(), setSheet("peek")) : showMenu()));
+$("fab").addEventListener("click", showAdd);
+$("fit").addEventListener("click", () => fitView());
 
-// ---- 共有メニュー・URLからの追加 ----
+// ---------- 検索 ----------
+function updateSearch() {
+  const q = S.q.trim().toLowerCase();
+  let n = 0; for (const it of items) { it.match = !!q && it.label.toLowerCase().includes(q); if (it.match && visible(it)) n += 1; }
+  $("qc").textContent = q ? `${n} / ${items.filter(visible).length}` : "";
+  $("qx").hidden = !q; dirty = true;
+}
+$("q").addEventListener("input", (e) => {
+  S.q = e.target.value.trim(); updateSearch();
+  if (S.q) { showResults(); if (sheetState === "full") setSheet("half"); } else if (view === "results") { showSummary(); setSheet("peek"); }
+});
+$("q").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.target.blur(); const m = items.filter((it) => it.match && visible(it)); if (m.length) fitView(m, 700); setSheet("half"); } });
+$("qx").addEventListener("click", (e) => { e.preventDefault(); $("q").value = ""; S.q = ""; updateSearch(); showSummary(); setSheet("peek"); });
+
+// ---------- モード切替 ----------
+function setMode(m) {
+  if (S.mode === m) return; S.mode = m;
+  for (const b of $("mode").children) b.classList.toggle("on", b.dataset.m === m);
+  $("era").classList.toggle("off", m !== "history");
+  layout(true); savePrefs(); updateCy();
+  setTimeout(() => fitView(undefined, 800), 50);
+}
+$("mode").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setMode(b.dataset.m); });
+
+// ---------- 起動 ----------
+let hintOn = true;
+function hideHint() { if (hintOn) { hintOn = false; $("hint").classList.add("off"); } }
+setTimeout(hideHint, 6000);
+function savePrefs() { try { localStorage.setItem(KEY + "-prefs", JSON.stringify({ mode: S.mode, oneFinger: S.oneFinger, scale: S.scale, labels: S.labels, guides: S.guides })); } catch {} }
+try { const p = JSON.parse(localStorage.getItem(KEY + "-prefs")); if (p) Object.assign(S, p, { mode: "history" }); if (p?.mode === "keyword") setTimeout(() => setMode("keyword"), 0); } catch {}
+addEventListener("resize", () => { resize(); setSheet(sheetState); });
+function start(d = {}) {
+  resize(); build(false);
+  if (d.q) { $("q").value = d.q; S.q = d.q; updateSearch(); }
+  showSummary(); setSheet("peek");
+  fitView(undefined, 1); 
+  if (d.sel && byLabel.get(d.sel)) select(byLabel.get(d.sel));
+  requestAnimationFrame(frame);
+}
+
+// ---------- 共有メニュー・URLからの追加 ----------
 const URL_RE = /https?:\/\/[^\s"'<>「」]+/g;
 const isInstalled = () => matchMedia("(display-mode: standalone)").matches;
-
-// 同じページを2回追加しないための正規化（#や、Wikipediaのモバイル版 m. を外す）
 function normUrl(u) {
   try { const x = new URL(u); x.hash = ""; x.hostname = x.hostname.replace(/^([a-z-]+)\.m\.wikipedia\.org$/, "$1.wikipedia.org"); return x.href; }
   catch { return u; }
@@ -745,7 +972,7 @@ function wikiInfo(u) {
     return t ? { lang: m[1], title: t.replace(/_/g, " ") } : null;
   } catch { return null; }
 }
-// Wikipediaの公開APIから本文（プレーンテキスト）を取る。送るのは記事名だけ。
+// Wikipediaの公開APIから本文を取る。送るのは記事名だけ。
 async function fetchWiki({ lang, title }) {
   const api = `https://${lang}.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&redirects=1&format=json&formatversion=2&origin=*&titles=${encodeURIComponent(title)}`;
   const r = await fetch(api);
@@ -766,45 +993,49 @@ async function fetchPage(u) {
     return { title: doc.title || u, text: (root?.textContent || "").replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n") };
   } finally { clearTimeout(timer); }
 }
-
 async function handleShared({ title = "", text = "", url = "" }) {
   const urls = `${url} ${text}`.match(URL_RE) || [];
   const link = url || urls[0] || "";
-  // 共有された文章から URL を取り除き、残りが十分長ければ「選んだ文字」として扱う
   const body = text.replace(URL_RE, "").replace(/^[\s"“”「『]+|[\s"“”」』]+$/g, "").trim();
-  if (body.length >= 20) return addText(title, body, link, { partial: true });
-  if (!link) return status("共有された内容に、文章もURLも見つかりませんでした。", "err");
-
+  if (body.length >= 20) return addPage(title, body, { url: link ? normUrl(link) : "", partial: true });
+  if (!link) return toast("共有された内容に、文章もURLも見つかりませんでした。", { err: true });
   const key = normUrl(link);
-  if (store.pages.some((p) => p.url === key && !p.partial)) return status("このページはもう追加されています。", "err");
+  if (store.pages.some((p) => p.url === key && !p.partial)) return toast("このページはもう追加されています。", { err: true });
   const wiki = wikiInfo(link);
-  status(wiki ? `Wikipediaから「${cut(wiki.title, 24)}」を読み込んでいます…` : "ページを読み込んでいます…", "busy");
+  toast(wiki ? `Wikipediaから「${wiki.title.length > 20 ? wiki.title.slice(0, 19) + "…" : wiki.title}」を読み込み中…` : "ページを読み込み中…", { busy: true });
   try {
     const page = wiki ? await fetchWiki(wiki) : await fetchPage(link);
-    addText(title && !wiki ? title : page.title, page.text.slice(0, 400000), key);
+    addPage(title && !wiki ? title : page.title, page.text.slice(0, 400000), { url: key });
   } catch {
-    status(wiki ? "Wikipediaから読み込めませんでした。通信状態を確かめて、もう一度共有してください。"
-      : "このサイトは本文を直接読み込めません。ページの文字を長押しで選んで「共有 → Notestrata」で送ってください。", "err");
+    toast(wiki ? "Wikipediaから読み込めませんでした。通信状態を確かめて、もう一度共有してください。"
+      : "このサイトは本文を直接読めません。文字を長押しで選んで「共有 → Notestrata」で送ってください。", { err: true, long: true });
   }
 }
 
+// 年表をMarkdownで（Obsidianに貼れる形）
+function markdown() {
+  const out = ["# Notestrata 年表", ""];
+  for (const it of items.filter(visible).sort((a, b) => a.year - b.year)) {
+    out.push(`## ${fmtYear(it.year)}｜[[${it.label}]]`, ...it.snippets.slice(0, 2).map((s) => { const p = store.pages[s.page]; return `- ${s.text}${p?.url ? `（[出典](${p.url})）` : ""}`; }), "");
+  }
+  const src = store.pages.filter((p) => p.url && !p.hidden);
+  if (src.length) out.push("## 出典", ...src.map((p) => `- [${p.title}](${p.url})`));
+  return out.join("\n");
+}
+
+// 「ホーム画面に追加」（Chromeが対応しているときだけ出す）
+let installEvt = null;
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; if (view === "add") showAdd(); });
+addEventListener("appinstalled", () => { installEvt = null; toast("ホーム画面に追加しました。共有メニューにNotestrataが出ます。"); });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+start();
 // 共有メニューから開かれたとき（./?title=…&text=…&url=…）
 {
   const q = new URLSearchParams(location.search);
   if (q.has("text") || q.has("url") || q.has("title")) {
-    const shared = { title: q.get("title") || "", text: q.get("text") || "", url: q.get("url") || "" };
     history.replaceState(null, "", location.pathname);
-    handleShared(shared);
+    hideHint();
+    handleShared({ title: q.get("title") || "", text: q.get("text") || "", url: q.get("url") || "" });
   }
 }
-
-// 「ホーム画面に追加」ボタン（Chromeが対応しているときだけ出す）
-let installEvt = null;
-addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; $("installRow").hidden = false; });
-addEventListener("appinstalled", () => { $("installRow").hidden = true; status("ホーム画面に追加しました。Chromeの「共有」にNotestrataが出ます。", "ok"); });
-$("install").addEventListener("click", async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $("installRow").hidden = true; });
-if (isInstalled()) $("how").querySelector("ol li").remove();
-
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-
 }</script></body></html>
