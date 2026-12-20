@@ -266,6 +266,7 @@ class StrataRenderer {
     this.timeScale = "compressed";
     this.selected = null;
     this.projected = [];
+    this.textW = new Map();
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.bindPointer();
     this.resize();
@@ -289,12 +290,20 @@ class StrataRenderer {
 
   resize() {
     const r = this.canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
+    // スマホは画素密度が3前後あり、そのまま描くと重い。2までに抑える
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const refit = !this.w || Math.abs(this.w - r.width) > 1;
     this.w = r.width; this.h = r.height;
     this.canvas.width = Math.max(1, r.width * dpr);
     this.canvas.height = Math.max(1, r.height * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.fit();
+    if (refit) this.fit(); else this.draw();
+  }
+
+  // 1フレームに1回だけ描く（指の動きは1フレームに何回も届くため）
+  requestDraw() {
+    if (this.frame) return;
+    this.frame = requestAnimationFrame(() => { this.frame = 0; this.draw(); });
   }
 
   // 世界座標：x∈[-1,1]（年代）, y＝層の高さ, z∈[-0.5,0.5]
@@ -452,13 +461,15 @@ class StrataRenderer {
       const strong = e.item.label === sel || neighbors.has(e.item.label);
       ctx.font = `${strong ? "bold " : ""}11px system-ui, "Hiragino Sans", sans-serif`;
       const text = e.item.label;
-      const tw = ctx.measureText(text).width;
+      const wkey = (strong ? "b" : "") + text;
+      let tw = this.textW.get(wkey);
+      if (tw === undefined) { tw = ctx.measureText(text).width; this.textW.set(wkey, tw); }
       const box = [e.x + e.r + 3, e.y - 7, tw, 14];
       if (!strong && boxes.some((b) => box[0] < b[0] + b[2] && box[0] + box[2] > b[0] && box[1] < b[1] + b[3] && box[1] + box[3] > b[1])) continue;
       boxes.push(box);
       ctx.fillStyle = strong ? "#ffffff" : "rgba(230,237,243,0.85)";
       ctx.fillText(text, box[0], e.y + 4);
-      if (boxes.length > 70) break;
+      if (boxes.length > (this.moving ? 30 : 70)) break;
     }
   }
 
@@ -477,9 +488,26 @@ class StrataRenderer {
     const c = this.canvas;
     const pts = new Map();
     let start = null, moved = false, pinch = null;
+    let vel = { yaw: 0, pitch: 0, t: 0 }, spin = 0;
+    const stopSpin = () => { if (spin) cancelAnimationFrame(spin); spin = 0; };
+    // 指を離したあとも少し回り続けて、なめらかに止まる
+    const coast = () => {
+      let last = performance.now();
+      const step = (now) => {
+        const k = Math.min(3, (now - last) / 16.7); last = now;
+        this.view.yaw += vel.yaw * k;
+        this.view.pitch = Math.max(-0.2, Math.min(1.45, this.view.pitch + vel.pitch * k));
+        const decay = Math.pow(0.92, k); vel.yaw *= decay; vel.pitch *= decay;
+        this.draw();
+        if (Math.abs(vel.yaw) + Math.abs(vel.pitch) > 0.0006) spin = requestAnimationFrame(step);
+        else { spin = 0; this.moving = false; this.draw(); }
+      };
+      this.moving = true; spin = requestAnimationFrame(step);
+    };
     const two = () => { const [p, q] = [...pts.values()]; return { d: Math.hypot(p.x - q.x, p.y - q.y) || 1, cx: (p.x + q.x) / 2, cy: (p.y + q.y) / 2 }; };
     c.addEventListener("pointerdown", (e) => {
       c.setPointerCapture(e.pointerId);
+      stopSpin(); vel = { yaw: 0, pitch: 0, t: performance.now() }; this.moving = true;
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pts.size === 2) { const t = two(); pinch = { ...t, zoom: this.view.zoom, panX: this.view.panX, panY: this.view.panY }; moved = true; }
       else { start = [e.clientX, e.clientY]; moved = false; }
@@ -498,11 +526,15 @@ class StrataRenderer {
         if (Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 6) moved = true;
         if (e.shiftKey || e.buttons === 4 || this.panMode) { this.view.panX += dx; this.view.panY += dy; }
         else {
-          this.view.yaw += dx * 0.008;
-          this.view.pitch = Math.max(-0.2, Math.min(1.45, this.view.pitch + dy * 0.006));
+          const now = performance.now(), dt = Math.max(1, now - vel.t) / 16.7;
+          const ry = dx * 0.008, rp = dy * 0.006;
+          this.view.yaw += ry;
+          this.view.pitch = Math.max(-0.2, Math.min(1.45, this.view.pitch + rp));
+          // 速さ（1フレームあたり）をならして覚えておく
+          vel.yaw = vel.yaw * 0.6 + (ry / dt) * 0.4; vel.pitch = vel.pitch * 0.6 + (rp / dt) * 0.4; vel.t = now;
         }
       }
-      this.draw();
+      this.requestDraw();
     });
     const end = (e) => {
       const was = pts.size;
@@ -513,6 +545,11 @@ class StrataRenderer {
         this.onPick(item);
         this.draw();
       }
+      if (pts.size === 0) {
+        const fresh = performance.now() - vel.t < 80 && moved && !this.panMode && was === 1;
+        if (fresh && Math.abs(vel.yaw) + Math.abs(vel.pitch) > 0.002) coast();
+        else { this.moving = false; this.requestDraw(); }
+      }
       if (pts.size < 2) pinch = null;
       if (pts.size === 1) { const p = [...pts.values()][0]; start = [p.x, p.y]; }
     };
@@ -521,7 +558,7 @@ class StrataRenderer {
     c.addEventListener("wheel", (e) => {
       e.preventDefault();
       this.view.zoom = Math.max(0.3, Math.min(10, this.view.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
-      this.draw();
+      this.requestDraw();
     }, { passive: false });
     c.addEventListener("dblclick", () => this.reset());
   }
