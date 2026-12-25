@@ -108,7 +108,7 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:p
  <div id="body"></div>
 </section>
 <script>{
-const { extractTimeline } = (() => {
+const { extractTimeline, stripBackMatter } = (() => {
 // 年代とキーワードの抽出（ブラウザ内で完結。外部には何も送らない）
 
 const ERAS = { 明治: 1868, 大正: 1912, 昭和: 1926, 平成: 1989, 令和: 2019 };
@@ -134,7 +134,7 @@ function findYears(sentence) {
     [/(\d{1,2})(?:st|nd|rd|th)[\s-]+century/gi, (m) => (Number(m[1]) - 1) * 100 + 50],
     [/(?<![\d,.$#])(1\d{3}|20\d{2})\s*年代/g, (m) => Number(m[1]) + 5],
     [/(?<![\d,.$#])(1\d{3}|20\d{2})s\b/g, (m) => Number(m[1]) + 5],
-    [/(?<![\d,.$#前])(\d{3,4})\s*年(?!代)/g, (m) => Number(m[1])],
+    [/(?<![\d,.$#前])(\d{3,4})\s*年(?!代|前|間|後|ぶり|余り|以上|近く|ほど|程|くらい|ぐらい|も)/g, (m) => Number(m[1])],
     [/\b(?:[Ii]n|[Bb]y|[Ss]ince|[Uu]ntil|[Aa]round|[Cc]irca|c\.|AD|A\.D\.)\s+(\d{3,4})(?![\d,]|\.\d|\s*(?:km|kg|people|%))/g, (m) => Number(m[1])],
     // 英語など「年」のない4桁の西暦（数量と区別するため、直後に単位が来るものは除く）
     [/(?<![\d,.$#€£¥\w-])(1[0-9]{3}|20[0-4][0-9])(?![\d,%年\w]|\.\d|\s*(?:km|m\b|kg|people|人|円|件|個|ページ|page))/g, (m) => Number(m[1])],
@@ -209,8 +209,40 @@ function median(values) {
 }
 
 // ページ本文 → { items: [{label, year, count, snippets}], edges: [[a, b, weight]] }
+// 漢数字の年・世紀・日付を算用数字に（一九四一年 → 1941年、昭和十六年 → 昭和16年、十二月八日 → 12月8日）
+const KD = { 〇: 0, 零: 0, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+function kanjiNum(k) {
+  if (!/[十百千]/.test(k)) return Number([...k].map((c) => KD[c]).join(""));
+  let n = 0, cur = 0;
+  for (const c of k) {
+    if (c in KD) cur = KD[c];
+    else { const u = c === "十" ? 10 : c === "百" ? 100 : 1000; n += (cur || 1) * u; cur = 0; }
+  }
+  return n + cur;
+}
+function normalizeNumbers(text) {
+  return text.normalize("NFKC")
+    .replace(/(紀元前)?([〇零一二三四五六七八九十百千]{1,5})(?=\s*(?:年|世紀|月|日))/g, (m, pre, k) => {
+      const n = kanjiNum(k); return Number.isFinite(n) && n > 0 || k === "〇" ? (pre || "") + n : m;
+    })
+    .replace(/(?:皇紀|紀元)\s*(2[5-6]\d{2})\s*年/g, (m, y) => `${Number(y) - 660}年`);
+}
+// 奥付・著者略歴など、本文ではない部分を外す（発行年や学歴の年が年表に混ざらないように）
+const COLOPHON = /ISBN|〒\s*\d|発行所|発行者|印刷所|製本所|印刷・製本|乱丁|落丁|定価|本体価格|Printed in Japan|著作権法上|無断(?:複写|転載|複製)|©|\(C\)/;
+const BIO = /生まれ|卒業|大学|受賞|著書に|主な著書|作家|詩人|翻訳家|研究者|教授|編集者|在住|デビュー/g;
+function stripBackMatter(text) {
+  const pages = text.split("\f"), tail = Math.floor(pages.length * 0.85);
+  return pages.map((page, i) => {
+    if ((page.match(COLOPHON) ? page.split("\n").filter((l) => COLOPHON.test(l)).length : 0) >= 2) return "";
+    const cut = page.search(/(?:著者|作者|訳者|編者|執筆者)(?:略歴|紹介)|^\s*略歴/m);
+    if (cut >= 0) page = page.slice(0, cut);
+    // 巻末のページで、経歴を表す語が多いもの（著者略歴など）は外す
+    if (pages.length > 5 && i >= tail && (page.match(BIO) || []).length >= 4) return "";
+    return page.split("\n").filter((l) => !COLOPHON.test(l)).join("\n");
+  }).join("\f");
+}
 function extractTimeline(text, { maxItems = 60 } = {}) {
-  const sentences = splitSentences(text);
+  const sentences = splitSentences(normalizeNumbers(stripBackMatter(text)));
   const stats = new Map(); // label -> {years:[], count, snippets:[]}
   const sentenceKeys = [];
 
@@ -257,7 +289,7 @@ function extractTimeline(text, { maxItems = 60 } = {}) {
   return { items: picked, edges, sentenceCount: sentences.length };
 }
 
-return { extractTimeline };
+return { extractTimeline, stripBackMatter };
 })();
 // 論証の候補（主張・根拠・論拠・限定・反証）と確認ポイントをルールで拾う。AIは使わず、この端末の中だけで処理する。
 // もとにしたもの：Togoさんの「論理構造3Dマップ」(rules.mjs) の表現パターン
@@ -454,7 +486,7 @@ function makePage(title, text, sample, { url = "", partial = false } = {}) {
   const NG = new Set(["紀元前", "年頃", "頃"]);
   let { items, edges } = extractTimeline(text);
   items = items.filter((i) => !NG.has(i.label)); edges = edges.filter(([a, b]) => !NG.has(a) && !NG.has(b));
-  const arg = ARG.analyzeArgument(text, { maxNodes: text.includes("\f") ? 600 : 320 });
+  const arg = ARG.analyzeArgument(stripBackMatter(text), { maxNodes: text.includes("\f") ? 600 : 320 });
   if (!items.length && !arg.nodes.length) return null;
   const used = new Set(store.pages.map((p) => p.color));
   const color = PALETTE.find((c) => !used.has(c)) || PALETTE[store.pages.length % PALETTE.length];
@@ -655,7 +687,7 @@ function flyTo(to, dur = 650) {
   if (to.yaw !== undefined) { let d = to.yaw - from.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); to.yaw = from.yaw + d; }
   fly = { from, to: { ...from, ...to }, t0: performance.now(), dur };
 }
-const HOME = { yaw: -0.95, pitch: 0.42 };
+const HOME = { yaw: 0.6, pitch: 0.42 }; // 過去が左下、現在が右上
 function fitView(list = items.filter(visible), dur) {
   if (!list.length) return;
   const P = list.map((i) => i.to || i.pos);
