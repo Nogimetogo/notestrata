@@ -48,7 +48,11 @@ button{background:none;border:0;cursor:pointer}
 #peek{display:flex;align-items:center;gap:10px;min-height:30px;font-size:15px}
 #peek b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sheet:not([data-st=peek]) #peek.hideOpen{display:none}
-.flt{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;padding:2px 0}.flt button{all:unset;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid #3a4656;color:var(--muted)}.flt button.on{border-color:var(--c,#9fb3c8);color:var(--c,#e6edf3);font-weight:700}.flt i{width:9px;height:9px;border-radius:5px;display:inline-block}.ckm{display:block;font-style:normal;font-size:12px;color:var(--muted);opacity:.8;margin-top:2px}
+.flt{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;padding:2px 0}.flt button{all:unset;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid #3a4656;color:var(--muted)}.flt button.on{border-color:var(--c,#9fb3c8);color:var(--c,#e6edf3);font-weight:700}.flt i{width:9px;height:9px;border-radius:5px;display:inline-block}#rolef{position:fixed;left:10px;top:calc(110px + var(--sat));display:grid;gap:6px;justify-items:start;max-height:calc(100% - 110px - var(--sat) - var(--peek) - 90px);overflow-y:auto;scrollbar-width:none;z-index:3}
+#rolef button{all:unset;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font-size:13px;min-height:32px;padding:0 12px;border-radius:16px;border:1px solid var(--line);background:#121820e6;backdrop-filter:blur(8px);color:var(--muted)}
+#rolef button.on{border-color:var(--c,#9fb3c8);color:var(--c,#e6edf3);font-weight:700;background:#18202bf2}
+#rolef i{width:9px;height:9px;border-radius:5px;display:inline-block}
+.ckm{display:block;font-style:normal;font-size:12px;color:var(--muted);opacity:.8;margin-top:2px}
 #peek small{color:var(--muted);font-size:13px;white-space:nowrap}
 #body{flex:1;overflow-y:auto;padding:4px 16px calc(24px + var(--sab));overscroll-behavior:contain}
 h2{font-size:22px;line-height:1.2;margin:4px 0 2px}
@@ -103,6 +107,7 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:p
  </div>
  <div class="seg" id="mode" role="tablist"><button data-m="history" class="on">歴史（時系列）</button><button data-m="keyword">キーワード</button><button data-m="context">文脈</button></div>
 </div>
+<div id="rolef" role="group" aria-label="役割で絞り込み" hidden></div>
 <div id="side">
  <button class="icon round" id="fit" aria-label="全体を表示"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
  <button class="icon" id="fab" aria-label="文章を追加"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -1263,7 +1268,9 @@ function showContextSummary() {
   for (const it of vis) counts[fKey(it)] = (counts[fKey(it)] || 0) + 1;
   const fs = FILTERS.filter(([k]) => k === "all" || counts[k]);
   peek.classList.remove("hideOpen");
-  peek.innerHTML = `<div class="flt">${fs.map(([k, name]) => { const c = k === "all" ? "" : ROLE_COLOR[k.slice(0, 2)]; return `<button data-flt="${k}" class="${(k === "all" ? !ctxSel.length : ctxSel.includes(k)) ? "on" : ""}" aria-pressed="${k === "all" ? !ctxSel.length : ctxSel.includes(k)}"${c ? ` style="--c:${c}"` : ""}>${c ? `<i style="background:${c}${k === "CLG" ? ";outline:1.5px dashed " + c + ";background:none" : ""}"></i>` : ""}${name}${k === "all" ? "" : ` ${counts[k]}`}</button>`; }).join("")}</div>`;
+  const nSel = vis.filter(ctxOn).length;
+  peek.innerHTML = `<b>${ctxSel.length ? `選んだ役割 ${nSel}件` : `文 ${vis.length}件`}</b><small>上に引くと一覧</small>`;
+  $("rolef").innerHTML = `${fs.map(([k, name]) => { const c = k === "all" ? "" : ROLE_COLOR[k.slice(0, 2)]; return `<button data-flt="${k}" class="${(k === "all" ? !ctxSel.length : ctxSel.includes(k)) ? "on" : ""}" aria-pressed="${k === "all" ? !ctxSel.length : ctxSel.includes(k)}"${c ? ` style="--c:${c}"` : ""}>${c ? `<i style="background:${c}${k === "CLG" ? ";outline:1.5px dashed " + c + ";background:none" : ""}"></i>` : ""}${name}${k === "all" ? "" : ` ${counts[k]}`}</button>`; }).join("")}`;
   const order = ctxSel.length ? ctxSel : FILTERS.map(([k]) => k);
   const list = vis.filter(ctxOn).sort((a, b) => order.indexOf(fKey(a)) - order.indexOf(fKey(b)) || a.page - b.page || a.frac - b.frac);
   const row = (it) => `<li><button class="main" data-go="${esc(it.key)}">${dot(it.code)}<span style="color:${ROLE_COLOR[it.code]}">${esc(it.text)}${it.finds.length ? `<em class="ckm">確認 ${it.finds.map(([, , t]) => esc(t)).join("・")}</em>` : ""}</span><small>${esc(it.node.g ? "p." + it.node.g : shortT(store.pages[it.page]?.title || "", 8))}</small></button></li>`;
@@ -1273,7 +1280,7 @@ function showContextSummary() {
     ${missing.some((p) => p.url && !p.partial) ? `<div class="row"><button class="btn" id="reread">URLのページを読み直す</button></div>` : ""}` : ""}
   <p class="faint">ルールに当てはまった候補を示すもので、文章の正しさを判定するものではありません。</p>`;
 }
-peek.addEventListener("click", (e) => { const b = e.target.closest("[data-flt]"); if (!b) return; e.stopPropagation(); const k = b.dataset.flt; ctxSel = k === "all" ? [] : ctxSel.includes(k) ? ctxSel.filter((x) => x !== k) : [...ctxSel, k]; dirty = true; showContextSummary(); if (sheetState === "peek") setSheet("half"); });
+$("rolef").addEventListener("click", (e) => { const b = e.target.closest("[data-flt]"); if (!b) return; e.stopPropagation(); const k = b.dataset.flt; ctxSel = k === "all" ? [] : ctxSel.includes(k) ? ctxSel.filter((x) => x !== k) : [...ctxSel, k]; dirty = true; if (view === "summary") showContextSummary(); else { const keep = view; showContextSummary(); if (keep === "detail" && S.sel) selectContext(S.sel, false); } });
 function showSummary() {
   if (S.mode === "context") return showContextSummary();
   view = "summary";
@@ -1404,6 +1411,7 @@ function setMode(m) {
   if (S.mode === m) return; const was = S.mode; S.mode = m;
   for (const b of $("mode").children) b.classList.toggle("on", b.dataset.m === m);
   $("era").classList.toggle("off", m !== "history");
+  $("rolef").hidden = m !== "context";
   $("q").placeholder = m === "context" ? "文を検索" : "キーワードを検索";
   if (was === "context" || m === "context") { S.sel = null; build(true); if (S.q) showResults(); else { showSummary(); setSheet("peek"); } }
   else layout(true);
