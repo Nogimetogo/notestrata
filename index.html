@@ -882,6 +882,7 @@ function draw(dt) {
     const match = !q || it.match;
     let a = fog(c.D) * it.v * (match ? 1 : 0.13);
     if (sel && it !== sel && !selN.has(it)) a *= 0.45;
+    if (it.code && !ctxOn(it) && it !== sel) a *= 0.1;
     Object.assign(it, { sx, sy, D: c.D, sr: clamp((F * rw) / c.D, 2, 26), alpha: a });
     P.push(it);
   }
@@ -1197,7 +1198,7 @@ const peekH = () => 62 + (parseFloat(getComputedStyle(document.documentElement).
 function sheetY(st) { const H = sheet.offsetHeight; return st === "full" ? 0 : st === "half" ? H - Math.min(innerHeight * 0.48, H) : H - 62; }
 function setSheet(st) { sheetState = st; sheet.dataset.st = st; sheet.classList.remove("drag"); sheet.style.transform = `translateY(${sheetY(st)}px)`; if (st === "peek") body.scrollTop = 0; updateCy(); }
 let sd = null;
-$("grab").addEventListener("pointerdown", (e) => { $("grab").setPointerCapture(e.pointerId); sd = { y0: e.clientY, base: sheetY(sheetState), t: performance.now(), last: e.clientY, v: 0, moved: false }; sheet.classList.add("drag"); });
+$("grab").addEventListener("pointerdown", (e) => { if (e.target.closest("[data-flt]")) return; $("grab").setPointerCapture(e.pointerId); sd = { y0: e.clientY, base: sheetY(sheetState), t: performance.now(), last: e.clientY, v: 0, moved: false }; sheet.classList.add("drag"); });
 $("grab").addEventListener("pointermove", (e) => {
   if (!sd) return; const dy = e.clientY - sd.y0; if (Math.abs(dy) > 5) sd.moved = true;
   const now = performance.now(); sd.v = (e.clientY - sd.last) / Math.max(now - sd.t, 8); sd.t = now; sd.last = e.clientY;
@@ -1251,7 +1252,9 @@ function selectContext(it, flyIt) {
   if (flyIt) flyTo({ tx: it.pos.x, ty: it.pos.y, tz: it.pos.z, dist: Math.min(cam.dist, 8) });
   else flyTo({ tx: it.pos.x, tz: it.pos.z * 0.3 }, 500);
 }
-let ctxFilter = "all";
+// 役割タグの絞り込み：複数選べて、もう一度押すと外れる。何も選んでいなければ「すべて」。一覧は選んだ順に並ぶ
+let ctxSel = [];
+const ctxOn = (it) => !ctxSel.length || ctxSel.includes(fKey(it));
 const FILTERS = [["all", "すべて"], ["CLL", "主張・つながりあり"], ["CLG", "主張・根拠不明"], ["DA", "根拠"], ["WA", "論拠"], ["QU", "限定・条件"], ["RE", "反証・例外"], ["PR", "前提"], ["CK", "要確認"]];
 const fKey = (it) => (it.code === "CL" ? (it.gap ? "CLG" : "CLL") : it.code);
 function showContextSummary() {
@@ -1260,9 +1263,9 @@ function showContextSummary() {
   for (const it of vis) counts[fKey(it)] = (counts[fKey(it)] || 0) + 1;
   const fs = FILTERS.filter(([k]) => k === "all" || counts[k]);
   peek.classList.remove("hideOpen");
-  peek.innerHTML = `<div class="flt">${fs.map(([k, name]) => { const c = k === "all" ? "" : ROLE_COLOR[k.slice(0, 2)]; return `<button data-flt="${k}" class="${ctxFilter === k ? "on" : ""}"${c ? ` style="--c:${c}"` : ""}>${c ? `<i style="background:${c}${k === "CLG" ? ";outline:1.5px dashed " + c + ";background:none" : ""}"></i>` : ""}${name}${k === "all" ? "" : ` ${counts[k]}`}</button>`; }).join("")}</div>`;
-  const order = FILTERS.map(([k]) => k);
-  const list = vis.filter((it) => ctxFilter === "all" || fKey(it) === ctxFilter).sort((a, b) => order.indexOf(fKey(a)) - order.indexOf(fKey(b)) || a.page - b.page || a.frac - b.frac);
+  peek.innerHTML = `<div class="flt">${fs.map(([k, name]) => { const c = k === "all" ? "" : ROLE_COLOR[k.slice(0, 2)]; return `<button data-flt="${k}" class="${(k === "all" ? !ctxSel.length : ctxSel.includes(k)) ? "on" : ""}" aria-pressed="${k === "all" ? !ctxSel.length : ctxSel.includes(k)}"${c ? ` style="--c:${c}"` : ""}>${c ? `<i style="background:${c}${k === "CLG" ? ";outline:1.5px dashed " + c + ";background:none" : ""}"></i>` : ""}${name}${k === "all" ? "" : ` ${counts[k]}`}</button>`; }).join("")}</div>`;
+  const order = ctxSel.length ? ctxSel : FILTERS.map(([k]) => k);
+  const list = vis.filter(ctxOn).sort((a, b) => order.indexOf(fKey(a)) - order.indexOf(fKey(b)) || a.page - b.page || a.frac - b.frac);
   const row = (it) => `<li><button class="main" data-go="${esc(it.key)}">${dot(it.code)}<span style="color:${ROLE_COLOR[it.code]}">${esc(it.text)}${it.finds.length ? `<em class="ckm">確認 ${it.finds.map(([, , t]) => esc(t)).join("・")}</em>` : ""}</span><small>${esc(it.node.g ? "p." + it.node.g : shortT(store.pages[it.page]?.title || "", 8))}</small></button></li>`;
   const missing = store.pages.filter((p) => !p.hidden && !argOf(p));
   body.innerHTML = `${list.length ? `<ul class="list">${list.slice(0, 200).map(row).join("")}</ul>` : `<p class="note">該当する文はありません。</p>`}
@@ -1270,7 +1273,7 @@ function showContextSummary() {
     ${missing.some((p) => p.url && !p.partial) ? `<div class="row"><button class="btn" id="reread">URLのページを読み直す</button></div>` : ""}` : ""}
   <p class="faint">ルールに当てはまった候補を示すもので、文章の正しさを判定するものではありません。</p>`;
 }
-peek.addEventListener("click", (e) => { const b = e.target.closest("[data-flt]"); if (!b) return; e.stopPropagation(); ctxFilter = b.dataset.flt; showContextSummary(); if (sheetState === "peek") setSheet("half"); });
+peek.addEventListener("click", (e) => { const b = e.target.closest("[data-flt]"); if (!b) return; e.stopPropagation(); const k = b.dataset.flt; ctxSel = k === "all" ? [] : ctxSel.includes(k) ? ctxSel.filter((x) => x !== k) : [...ctxSel, k]; dirty = true; showContextSummary(); if (sheetState === "peek") setSheet("half"); });
 function showSummary() {
   if (S.mode === "context") return showContextSummary();
   view = "summary";
