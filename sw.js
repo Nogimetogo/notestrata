@@ -1,6 +1,6 @@
 // Notestrata service worker: keeps the app usable offline and receives shares.
 // Only same-origin files are cached; requests to Wikipedia etc. pass straight through.
-const CACHE = "notestrata-v4";
+const CACHE = "notestrata-v5";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png"];
 
 self.addEventListener("install", (e) => {

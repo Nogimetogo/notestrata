@@ -85,6 +85,9 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:p
 #toast button{color:var(--accent);font-weight:700;min-height:40px;padding:0 10px}
 #hint{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#121820ee;border:1px solid var(--line);border-radius:16px;padding:14px 18px;font-size:14px;line-height:1.8;transition:opacity .4s;pointer-events:none;width:max-content;max-width:88vw}
 #hint.off{opacity:0}
+#drop{position:fixed;inset:10px;border:3px dashed var(--accent);border-radius:20px;background:#070a0fcc;display:grid;place-items:center;text-align:center;font-size:18px;font-weight:700;z-index:20;pointer-events:none;opacity:0;transition:opacity .15s}
+#drop small{display:block;font-size:14px;font-weight:400;color:var(--muted);margin-top:6px}
+#drop.on{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <canvas id="map" aria-label="時系列の3Dマップ"></canvas>
@@ -102,6 +105,7 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:p
 </div>
 <div id="era" aria-label="時代スライダー"><canvas id="eraC"></canvas></div>
 <div id="hint">1本指：移動　2本指ひねり：回転<br>2本指を上下：傾き　ピンチ：拡大<br>ダブルタップ：その場所へズーム</div>
+<div id="drop" aria-hidden="true"><div>ここにファイルをドロップ<small>PDF・画像・テキスト（.txt / .md）。読み取りはこの端末の中で行います</small></div></div>
 <div id="toast"><span id="toastT"></span><button id="undo">元に戻す</button></div>
 <section id="sheet" aria-label="詳細">
  <div id="grab"><div id="peek"></div></div>
@@ -1171,7 +1175,8 @@ function showAdd() {
   body.innerHTML = `<input type="text" id="addTitle" placeholder="タイトル（省略可）">
   <textarea id="addText" placeholder="WikipediaのURL、または年代を含む文章を貼り付けてください。例：1925年、バウハウスはデッサウに移転した。"></textarea>
   <div class="row"><button class="btn pri" id="addGo">マップに追加</button><label class="btn">ファイル（テキスト・PDF）<input type="file" id="addFile" accept=".txt,.md,.pdf,text/plain,application/pdf"></label></div>
-  <div class="row"><label class="btn">画像から読む（スクショ・写真）<input type="file" id="addImg" accept="image/*" multiple></label></div>
+  <div class="row"><label class="btn">PDFを読む<input type="file" id="addPdf" accept=".pdf,application/pdf"></label><label class="btn">画像から読む（スクショ・写真）<input type="file" id="addImg" accept="image/*" multiple></label></div>
+  <p class="note" style="margin-top:6px">パソコンでは、PDF・画像・テキストファイルを画面にドロップしても追加できます。</p>
   <p class="note" id="addMsg"></p>
   <h3>見ているページを追加する</h3>
   ${isInstalled() ? "" : `<p class="note" style="margin-top:0">まずこのページをアプリとして入れます。${installEvt ? "" : "Chromeの「⋮ → ホーム画面に追加」から入れられます。"}</p>${installEvt ? `<div class="row" style="margin-top:6px"><button class="btn pri" id="install">ホーム画面に追加</button></div>` : ""}`}
@@ -1189,7 +1194,7 @@ function addPage(title, text, opts = {}) {
   }
   store.pages.push(p); save(); build(true); lastAdded = p.id;
   S.sel = null; showSummary(); setSheet("peek");
-  toast(`「${p.title.length > 14 ? p.title.slice(0, 13) + "…" : p.title}」から${S.mode === "context" ? `文${p.arg.nodes.length}件` : `${p.items.length}件`}を追加しました`, { undo: true });
+  toast(`「${p.title.length > 14 ? p.title.slice(0, 13) + "…" : p.title}」から${S.mode === "context" || !p.items.length ? `文${p.arg.nodes.length}件` : `キーワード${p.items.length}件`}を追加しました${!p.items.length && S.mode !== "context" ? "（年代がないので「文脈」で表示されます）" : ""}`, { undo: true });
   const mine = items.filter((it) => it.pages.includes(store.pages.length - 1));
   setTimeout(() => fitView(mine, 900), 150);
 }
@@ -1496,6 +1501,25 @@ async function addPdf(file) {
     console.error(e); toast("PDFを読み込めませんでした。パスワード付きや壊れたPDFは読めません。", { err: true, long: true });
   }
 }
+// ファイルを画面にドロップして追加（PDF・画像・テキスト）
+async function addFiles(files) {
+  files = [...files]; if (!files.length) return;
+  const isPdf = (f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+  const imgs = files.filter((f) => f.type.startsWith("image/"));
+  for (const f of files.filter(isPdf)) await addPdf(f);
+  if (imgs.length) await addImages(imgs);
+  for (const f of files.filter((f) => !isPdf(f) && !f.type.startsWith("image/"))) {
+    if (f.type.startsWith("text/") || /\.(txt|md|markdown|text)$/i.test(f.name)) addPage(f.name.replace(/\.[^.]+$/, ""), await f.text());
+    else toast(`「${f.name}」は読めない形式です。PDF・画像・テキストファイルに対応しています。`, { err: true, long: true });
+  }
+}
+let dragDepth = 0;
+const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+addEventListener("dragenter", (e) => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth += 1; $("drop").classList.add("on"); });
+addEventListener("dragover", (e) => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; });
+addEventListener("dragleave", (e) => { if (!hasFiles(e)) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) $("drop").classList.remove("on"); });
+addEventListener("drop", (e) => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth = 0; $("drop").classList.remove("on"); addFiles(e.dataTransfer.files); });
+body.addEventListener("change", (e) => { if (e.target.id === "addPdf" && e.target.files[0]) addPdf(e.target.files[0]); });
 body.addEventListener("change", (e) => { if (e.target.id === "addImg" && e.target.files.length) addImages(e.target.files); });
 
 // 共有メニューから画像や文章が届いたとき（サービスワーカーが一時保存したものを受け取る）
