@@ -23,7 +23,7 @@ Everything else runs on the device. Data stays in this browser's localStorage.
 - `index.html` app (single file, no build)
 - `manifest.webmanifest` install info + `share_target`
 - `sw.js` offline cache, receives shared text/images
-- `vendor/` Tesseract.js (Apache-2.0) + jpn/eng language data, pdf.js (Apache-2.0) with CMaps, standard fonts and image decoders
+- `vendor/` Tesseract.js (Apache-2.0) + jpn/eng language data, kuromoji.js 0.1.2 with its IPA dictionary (Apache-2.0), pdf.js (Apache-2.0) with CMaps, standard fonts and image decoders
 - `proxy/` optional page reader (Cloudflare Worker)
 - `icons/`
 
