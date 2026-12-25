@@ -76,6 +76,8 @@ textarea{min-height:150px;resize:vertical;margin-top:8px}
 label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}label.btn input{position:absolute;opacity:0;width:1px;height:1px}
 .note{color:var(--muted);font-size:13px;margin:10px 0 0}
 .danger{color:#ff7b72}
+.find{border-left:3px solid var(--warm);padding:4px 0 4px 12px;margin:10px 0}.find b{font-size:15px}.find small{color:var(--muted);font-size:12px;margin-left:8px}.find p{margin:2px 0 0;font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin:6px 0}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:10px;height:10px;border-radius:5px;display:inline-block}
 /* トースト */
 #toast{position:fixed;left:50%;top:calc(112px + var(--sat));transform:translate(-50%,-10px);background:#1d2733;border:1px solid var(--line);border-radius:22px;padding:0 6px 0 16px;min-height:44px;display:flex;align-items:center;gap:6px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:9;width:max-content;max-width:calc(100vw - 24px);line-height:1.45;padding-block:8px}
 #toast.err{border-color:#ff7b72}#toast.busy{border-color:var(--accent)}
@@ -92,7 +94,7 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:p
   <label class="search"><input id="q" type="text" placeholder="キーワードを検索" autocomplete="off" enterkeyhint="search"><small id="qc"></small><button class="icon" id="qx" aria-label="検索を消す" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></label>
   <button class="icon round" id="menu" aria-label="ページと表示設定"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
  </div>
- <div class="seg" id="mode" role="tablist"><button data-m="history" class="on">歴史（時系列）</button><button data-m="keyword">キーワード</button></div>
+ <div class="seg" id="mode" role="tablist"><button data-m="history" class="on">歴史（時系列）</button><button data-m="keyword">キーワード</button><button data-m="context">文脈</button></div>
 </div>
 <div id="side">
  <button class="icon round" id="fit" aria-label="全体を表示"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -257,6 +259,150 @@ function extractTimeline(text, { maxItems = 60 } = {}) {
 
 return { extractTimeline };
 })();
+// 論証の候補（主張・根拠・論拠・限定・反証）と確認ポイントをルールで拾う。AIは使わず、この端末の中だけで処理する。
+// もとにしたもの：Togoさんの「論理構造3Dマップ」(rules.mjs) の表現パターン
+const ARG = (() => {
+const OPEN = /^(?:したがって|従って|ゆえに|故に|以上(?:のこと)?から|そのため|このため|このことから|こうしたことから|このように|こうして|つまり|すなわち|要するに|結局|つまるところ|結論として|言い換えれば|総じて|それゆえ|よって)(?:[、,\s])?|^(?:だから|とすれば|とすると)[、,\s]|^(?:Therefore|Thus|Hence|Consequently|In conclusion|In short|So),?\s/u;
+const INFER = /^(?:したがって|従って|ゆえに|故に|そのため|このため|このことから|こうしたことから|以上(?:のこと)?から|だから|それゆえ|よって|とすれば|とすると|Therefore|Thus|Hence|Consequently)/u;
+const CLOSE = /(?:ということ(?:だ|です|である|になる)|こと(?:になる|がわかる|が分かる)|という結論(?:になる|に達した)?|と結論(?:づけ|付け)(?:る|た))[。!?」]?$/u;
+const CLAIM = [
+  /(?:すべき(?:だ|である|です)?|する必要がある|ねばならない|なければならない|してはならない|不可欠(?:だ|である|です))[。!?」]?$/u,
+  /(?:に違いない|にほかならない|に他ならない|に過ぎない|にすぎない|とは言えない|とはいえない|とは限らない|わけではない|わけがない|はずがない|ありえない|あり得ない)[。!?」]?$/u,
+  /(?:明らか|明白|妥当|不当|誤り|間違い|事実|重要|不可欠|必要)(?:だ|である|です|だった|ではない|ではありません)[。!?」]?$/u,
+  /(?:最大の原因|主な原因|主因|直接の原因|原因|要因|根拠|問題点|結論|理由)(?:だ|である|です)[。!?」]?$/u,
+  /(?:と考える|と考えられる|と判断する|と言える|といえる|と言わざるを得ない|と言ってよい|と指摘できる|と思う|と確信している)[。!?」]?$/u,
+  /^(?:私の結論は|結論から言えば|ここで強調したいのは|私が指摘したいのは)/u,
+  /\b(?:should|must|is clearly|is obviously|proves that|it is evident)\b/i,
+];
+const FORECAST = /見込(?:み|まれ)|予測|予想|見通し/u;
+const WARRANT = /ため(?!に)|この結果|結果として|押し上げ|圧迫|要因|原因|から(?:だ|である|です)[。]?$|^(?:なぜなら|というのも|その理由は)|\bbecause\b/iu;
+const AGENT = /によって(?:設立|創設|作られ|造られ|書かれ|描かれ|発見|発明|建て|建設|開発|提唱|設計|指揮|統治|支配|運営|翻訳|演奏|命名)/u;
+const EVIDENCE = /調査|統計|データ|集計|実験|観測|研究で|報告書|論文|記録によれば|史料|\d+(?:\.\d+)?\s*(?:%|％|パーセント|倍|万円|億円|円|万人|人|件|割|トン|ドル)|\bpercent\b|\d+%/u;
+const CONDITION = /^(?:ただし|但し|もし|仮に)|場合(?:は|には|に限|、)|に限り|に限って|を除いて|を除けば|例外/u;
+const EXCEPT = /^(?:ただし|但し|もっとも|とはいえ|ただ、)/u;
+const QUAL = /おそらく|恐らく|たぶん|多分|可能性がある|可能性が高い|とみられる|と見られる|かもしれない|と思われる|ようだ|らしい|に限り|に限って|一部|場合によって|\bprobably\b|\bmay\b|\bmight\b|\blikely\b/giu;
+const HEDGE = /おそらく|恐らく|たぶん|可能性がある|可能性が高い|おそれ|恐れがある|かもしれない|と思われる|とみられる|と見られる|推計|推定|試算|見込み|\bmay\b|\bmight\b|\bpossibly\b/iu;
+const ASSERT = /間違いない|間違いなく|明らか(?:だ|である|です|に)|に違いない|疑いない|疑いの余地|断言|確実(?:だ|である|に)|必ず|\bclearly\b|\bcertainly\b|\bwithout doubt\b/iu;
+const GENERAL = /すべての|全ての|あらゆる|必ず|常に|いつも|例外なく|誰もが|誰でも|決して|絶対に|100\s*[%％]|\b(?:all|always|never|everyone|nobody)\b/iu;
+const CAUSAL = /原因|要因|せいで|せいだ|が引き起こ|を引き起こ|をもたら|がもたら|に起因|のせい|\bcause[sd]?\b|\bled to\b/iu;
+const TREND = /増加|増え|増大|上昇|伸び|減少|減っ|低下|下落|悪化|改善|高ま|\bincrease|\bdecrease|\brise\b|\bfell\b/iu;
+const QUOTE = /によれば|によると|と述べ|と語|と話し|と話す|と指摘し|と主張し|と説明し|と紹介|と報じ|と発表|『|は「[^」]{6,}」と|\baccording to\b|\b(?:said|says|argued|claimed)\b/iu;
+const SOURCE = /https?:\/\/|出典|資料名|調査名|参考文献|『[^』]+』|「[^」]{2,}」(?:によ|では|の調査)|[（(](?:19|20)\d{2}[）)]|(?:省|庁|大学|研究所|研究機構|機構|協会|財団|総研|研究センター|銀行|新聞|白書|OECD|WHO|IMF|国連|内閣府|帝国データバンク)(?:の|が|は|による|によると|によれば|では)/u;
+const STUDY = /調査|統計|研究|データ|レポート|報告書|論文|実験|アンケート|世論調査|\bstudy\b|\bsurvey\b|\bresearch\b/iu;
+const ANON = /(?:ある)?(?:[\p{Script=Han}]{0,6}関係者|専門家|識者|事情通|消息筋|ある研究者|研究者たち|有識者)(?:によると|によれば|の話では|は[^。]{0,30}と(?:語|話|指摘|述べ|みる|見る))/u;
+const ROLE_NAME = { CL: "主張", DA: "根拠", WA: "論拠", QU: "限定・条件", RE: "反証・例外", PR: "前提", CK: "要確認" };
+
+// 文に分ける。PDFなどはページの区切りに \f が入っている。ページをまたぐ文はつなげ、始まったページを記録する
+const SPLIT = /\n+|(?<=[。！？!?])|(?<=[.!?])\s+(?=[A-Z"“])/u;
+function split(text) {
+  const lines = [], pages = [], src = text.normalize("NFKC").split("\f");
+  let carry = "", carryPg = 0;
+  src.forEach((page, p) => {
+    const parts = page.split(SPLIT).map((s) => s.replace(/\s+/g, " ").trim()).filter(Boolean);
+    if (carry) { if (parts.length) parts[0] = carry + (/[A-Za-z0-9,]$/.test(carry) ? " " : "") + parts[0]; else parts.push(carry); }
+    const first = carry ? carryPg : p; carry = "";
+    if (p < src.length - 1 && parts.length && !/[。！？!?.」』）)]$/u.test(parts.at(-1))) { carry = parts.pop(); carryPg = parts.length ? p : first; }
+    parts.forEach((s, k) => { if (s.length >= 6 && s.length <= 500) { lines.push(s); pages.push(k === 0 ? first : p); } });
+  });
+  if (carry.length >= 6) { lines.push(carry); pages.push(carryPg); }
+  return { lines, pages: src.length > 1 ? pages : null, np: src.length > 1 ? src.length : 0 };
+}
+// 文字の2-gramの重なり（循環の目安）
+const grams = (s) => { const t = s.replace(/[、。,.\s「」『』（）()]/g, "").replace(OPEN, ""), g = new Set(); for (let i = 0; i < t.length - 1; i += 1) g.add(t.slice(i, i + 2)); return g; };
+const overlap = (a, b) => { const A = grams(a), B = grams(b); if (A.size < 6 || B.size < 6) return 0; let n = 0; for (const g of A) if (B.has(g)) n += 1; return n / Math.min(A.size, B.size); };
+
+function classify(line) {
+  const lead = line.match(OPEN)?.[0].trim();
+  const close = line.match(CLOSE)?.[0];
+  const form = CLAIM.find((re) => re.test(line));
+  const qual = [...new Set((line.match(QUAL) || []).map((s) => s.trim()))];
+  const r = { lead, concl: !!(lead || close), signal: lead || close || (form ? line.match(form)[0] : ""), qual, quote: QUOTE.test(line) };
+  if (r.concl || form) r.code = "CL";
+  else if (FORECAST.test(line)) { r.code = "CL"; r.forecast = true; r.signal = line.match(FORECAST)[0]; }
+  else if (CONDITION.test(line)) r.code = "QU";
+  else if (WARRANT.test(line) && !AGENT.test(line)) r.code = "WA";
+  else if (EVIDENCE.test(line)) r.code = "DA";
+  return r;
+}
+
+// text → { n, nodes: [{i, c, t, s, k, q, h, f}], links: [[from, to, kind, label]], finds: [[i, rule, title, detail]] }
+function analyzeArgument(text, { maxNodes = 320 } = {}) {
+  const { lines, pages, np } = split(text);
+  const C = lines.map(classify);
+  const links = [], finds = [];
+  const mark = (i, code) => { if (!C[i].code) C[i].code = code; };
+  const find = (i, rule, title, detail) => { mark(i, "CK"); finds.push([i, rule, title, detail]); };
+  const isClaim = (i) => C[i]?.code === "CL";
+  const near = (i, k) => lines.slice(Math.max(0, i - k), i);
+
+  lines.forEach((line, i) => {
+    const c = C[i], prev = lines[i - 1];
+    // 1. 「したがって」などで始まる結論 ← 直前の文
+    if (c.lead && INFER.test(line) && prev && !isClaim(i - 1)) {
+      const kind = EVIDENCE.test(prev) ? "DA" : WARRANT.test(prev) && !AGENT.test(prev) ? "WA" : "PR";
+      if (!C[i - 1].code || C[i - 1].code === "CK") C[i - 1].code = kind;
+      links.push([i - 1, i, C[i - 1].code === "QU" ? "PR" : C[i - 1].code, c.lead]);
+    }
+    // 2. 主張のすぐ後の「なぜなら」「というのも」→ その主張の論拠
+    const because = line.match(/^(?:なぜなら|というのも|その理由は|Because)[、,\s]?/u)?.[0];
+    if (because && isClaim(i - 1)) { C[i].code = EVIDENCE.test(line) ? "DA" : "WA"; links.push([i, i - 1, C[i].code, because.trim()]); }
+    // 3. 主張のすぐ後の「ただし〜場合」→ 反証・例外
+    const ex = line.match(EXCEPT)?.[0];
+    if (ex && isClaim(i - 1) && /場合|除く|除いて|例外|限り|できない|ならない|とは限らない|当てはまらない/u.test(line)) { C[i].code = "RE"; links.push([i, i - 1, "RE", ex.replace(/[、,]$/, "")]); }
+  });
+
+  lines.forEach((line, i) => {
+    const c = C[i], before = near(i, 3);
+    const linkedIn = links.some(([, to]) => to === i);
+    // 確実性の飛躍：前の文は推測なのに、結論は断定
+    if ((c.code === "CL") && ASSERT.test(line) && !HEDGE.test(line)) {
+      const h = before.find((s) => HEDGE.test(s));
+      if (h) find(i, "LOG-001", "推測から断定への飛躍", `直前に「${h.length > 60 ? h.slice(0, 59) + "…" : h}」という推測の表現があるのに、この文は「${line.match(ASSERT)[0]}」と言い切っています。推測が確かめられたことを示す文があるか確認してください。`);
+    }
+    // 強い一般化
+    if (c.code === "CL" && !c.quote && GENERAL.test(line)) find(i, "LOG-002", "強い一般化", `「${line.match(GENERAL)[0]}」と、例外のない形で述べています。根拠の範囲（対象・期間・件数）がそこまで広いか確認してください。`);
+    // 因果の主張
+    if (CAUSAL.test(line) && (c.code === "CL" || c.code === "WA")) {
+      const trends = before.filter((s) => TREND.test(s)).length;
+      if (trends >= 2 && TREND.test(line)) find(i, "LOG-003", "相関と因果の混同の可能性", "前の文で複数のものが同時に増えた・減ったことを述べ、この文でその一方を原因としています。同時に変化しただけでなく、原因であることを示す根拠（比較・他の要因の除外など）があるか確認してください。");
+      else if (c.code === "CL" && !linkedIn && !before.some((s) => EVIDENCE.test(s))) find(i, "LOG-003", "因果の根拠を確認", `「${line.match(CAUSAL)[0]}」と因果関係を主張していますが、すぐ前に根拠となる数値や資料が見当たりません。`);
+    }
+    // 根拠の見当たらない結論
+    if (c.concl && c.lead && i > 0 && !finds.some(([j, r]) => j === i && r === "LOG-003") && !before.some((s, k) => { const j = i - before.length + k; return ["DA", "WA"].includes(C[j].code) || EVIDENCE.test(s); })) find(i, "LOG-004", "結論の前に根拠が見当たらない", `「${c.lead}」で結論を導いていますが、前の3文に根拠（数値・資料）や理由の文が見当たりません。`);
+    // 循環：結論と、それを導いた直前の文がほぼ同じ
+    if (c.lead && INFER.test(line) && lines[i - 1] && overlap(lines[i - 1], line) > 0.72) find(i, "LOG-005", "根拠と結論がほぼ同じ（循環の可能性）", "結論が、それを導いた直前の文とほぼ同じ内容です。言い換えただけになっていないか確認してください。");
+    // 出典
+    if (STUDY.test(line) && (EVIDENCE.test(line) || /によると|によれば|では/u.test(line)) && !SOURCE.test(line)) find(i, "SRC-001", "調査・データの出典を確認", "調査やデータに触れていますが、この文には調査の主体・名前・時期などの出典が見当たりません。前後の文や注に出典があるか確認してください。");
+    if (ANON.test(line)) find(i, "SRC-002", "誰の見解かを確認", "名前のわからない関係者・専門家の見解として述べています。誰が、どの立場で述べたのか、ほかの資料で裏付けられるか確認してください。");
+    // 数値の検算（Togoさんの NUM-001）
+    const fx = line.match(/(\d+(?:\.\d+)?)\s*(万円|円|人|件|トン|ドル)\s*(?:から|→)\s*(\d+(?:\.\d+)?)\s*\2\s*[、,（(\s]*(?:に|と|へ)?(?:増え|減り|なり)?[^。\d]{0,12}?(?:約\s*)?(\d+(?:\.(\d+))?)\s*倍/u);
+    if (fx && !/[〜～~]/u.test(line) && Number(fx[1]) > 0) {
+      const act = Number(fx[3]) / Number(fx[1]), p = fx[5]?.length || 0, rd = Number(act.toFixed(p));
+      if (rd !== Number(fx[4])) find(i, "NUM-001", "倍率の計算が合わない", `${fx[3]} ÷ ${fx[1]} = ${act.toPrecision(4)}で、本文と同じ桁で丸めると${rd}倍です。本文は${fx[4]}倍としています。`);
+    }
+    // 推計値（Togoさんの NUM-003）
+    if (/\d[\d,.]*\s*(?:億円|万円|兆円|トン|%|％|万人)[^。]{0,28}(?:とされ|とみられ|と推定|という説)|(?:推計|推定|試算)[^。]{0,28}\d[\d,.]*\s*(?:億円|万円|兆円|トン|%|％|万人)/u.test(line) && !SOURCE.test(line))
+      find(i, "NUM-003", "推計値の算出根拠を確認", "推計・伝聞の数値です。誰が、どの範囲・期間を、どの方法で見積もったのかを前後の記述で確認してください。");
+  });
+
+  // ノードにする文を選ぶ（多すぎるときは主張・つながり・指摘のある文を優先）
+  const hot = new Set([...links.flatMap(([a, b]) => [a, b]), ...finds.map(([i]) => i)]);
+  let idx = lines.map((_, i) => i).filter((i) => C[i].code);
+  if (idx.length > maxNodes) {
+    const score = (i) => (hot.has(i) ? 4 : 0) + (C[i].code === "CL" ? 2 : 0) + (C[i].code === "DA" ? 1 : 0);
+    const keep = new Set([...idx].sort((a, b) => score(b) - score(a) || a - b).slice(0, maxNodes));
+    idx = idx.filter((i) => keep.has(i));
+  }
+  const kept = new Set(idx);
+  const nodes = idx.map((i) => {
+    const c = C[i], n = { i, c: c.code, t: lines[i].slice(0, 300) };
+    if (c.signal) n.s = c.signal; if (c.concl) n.k = 1; if (c.quote) n.q = 1; if (c.forecast) n.p = 1; if (c.qual.length) n.h = c.qual.slice(0, 4); if (pages) n.g = pages[i] + 1;
+    return n;
+  });
+  return { n: lines.length, np, nodes, links: links.filter(([a, b]) => kept.has(a) && kept.has(b)), finds: finds.filter(([i]) => kept.has(i)) };
+}
+return { analyzeArgument, ROLE_NAME };
+})();
 const SAMPLES = {
   bauhaus: { title: "バウハウスの歩み（サンプル）", text: `バウハウスは1919年にヴァイマルでヴァルター・グロピウスによって設立された美術と建築の学校である。初期にはヨハネス・イッテンが予備課程を担当した。
 1923年、バウハウスは大規模な展覧会を開き、芸術と技術の統一を掲げた。1925年、バウハウスはデッサウに移転した。デッサウ校舎はグロピウスの設計で1926年に完成した。
@@ -269,6 +415,7 @@ Constantine moved the capital to Constantinople in 330. Constantine also issued 
 In 476 the Western Roman Empire fell when Odoacer deposed Romulus Augustulus. The Eastern Roman Empire, later called the Byzantine Empire, survived.
 Justinian reconquered Italy in the 6th century. Constantinople fell to the Ottoman Empire in 1453. Edward Gibbon published The History of the Decline and Fall of the Roman Empire in 1776.` },
 };
+const SAMPLE_KEYS = ["wine", "bauhaus", "rome", "remote"];
 const $ = (id) => document.getElementById(id);
 const KEY = "notestrata-v2";
 const OLD_KEY = "notestrata-web-v1"; // 以前の版（1枚の画面）の保存データ
@@ -282,6 +429,13 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const median = (v) => { const s = [...v].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
 function hash01(s, salt = 0) { let h = 2166136261 ^ salt; for (let i = 0; i < s.length; i += 1) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 100000) / 100000; }
 
+SAMPLES.remote = { title: "在宅勤務は生産性を上げるか（論証のサンプル）", text: `在宅勤務を導入する企業が増えている。ある調査では、在宅勤務をしている社員の72%が「集中しやすい」と答えた。
+在宅勤務は生産性を上げる可能性がある。したがって、在宅勤務が生産性を高めることは間違いない。
+すべての企業が在宅勤務を導入すべきだ。ただし、工場や店舗のように現場での作業が必要な場合は当てはまらない。
+専門家によると、通勤時間がなくなることで睡眠時間が増えるという。
+同じ時期に、社員の残業時間も減少し、売上も増加した。したがって、在宅勤務が売上増加の原因である。
+総務省の2023年の調査によると、テレワークを導入している企業は約5割である。このことから、在宅勤務はすでに珍しい働き方ではないと言える。
+在宅勤務には課題もある。新人が先輩に質問しにくいと考える。なぜなら、隣の席で気軽に声をかけることができないからだ。` };
 SAMPLES.wine = { title: "ワインと自然派ワインの歴史（サンプル）", text: `紀元前6000年頃、ジョージアではクヴェヴリと呼ばれる素焼きの甕でワインが造られていた。クヴェヴリ製法は2013年にユネスコの無形文化遺産に登録された。
 紀元前1000年頃、フェニキア人が地中海各地にブドウ栽培を広めた。古代ローマではワインが日常の飲み物となり、ローマ帝国の拡大とともにガリアにもブドウ畑が広がった。
 12世紀、ブルゴーニュではシトー会の修道士がブドウ畑を区画ごとに観察し、テロワールの考え方の基礎を築いた。
@@ -300,10 +454,12 @@ function makePage(title, text, sample, { url = "", partial = false } = {}) {
   const NG = new Set(["紀元前", "年頃", "頃"]);
   let { items, edges } = extractTimeline(text);
   items = items.filter((i) => !NG.has(i.label)); edges = edges.filter(([a, b]) => !NG.has(a) && !NG.has(b));
-  if (!items.length) return null;
+  const arg = ARG.analyzeArgument(text, { maxNodes: text.includes("\f") ? 600 : 320 });
+  if (!items.length && !arg.nodes.length) return null;
   const used = new Set(store.pages.map((p) => p.color));
   const color = PALETTE.find((c) => !used.has(c)) || PALETTE[store.pages.length % PALETTE.length];
-  return { id: "p" + Date.now() + Math.floor(Math.random() * 1000), title: title || items.slice(0, 2).map((i) => i.label).join("・"), color, hidden: false, sample: !!sample, url, partial, items, edges };
+  const t0 = arg.nodes[0]?.t || "";
+  return { id: "p" + Date.now() + Math.floor(Math.random() * 1000), title: title || (items.length ? items.slice(0, 2).map((i) => i.label).join("・") : t0.length > 20 ? t0.slice(0, 19) + "…" : t0), color, hidden: false, sample: !!sample, url, partial, items, edges, arg };
 }
 // 以前の版のデータを、ページごとの形に組み直して引き継ぐ（古いデータは消さない）
 function migrateOld() {
@@ -325,7 +481,7 @@ function migrateOld() {
   return store.pages.length > 0;
 }
 if (firstRun) {
-  if (!migrateOld()) for (const k of ["wine", "bauhaus", "rome"]) { const p = makePage(SAMPLES[k].title, SAMPLES[k].text, true); if (p) store.pages.push(p); }
+  if (!migrateOld()) for (const k of SAMPLE_KEYS) { const p = makePage(SAMPLES[k].title, SAMPLES[k].text, true); if (p) store.pages.push(p); }
   save();
 }
 
@@ -338,6 +494,7 @@ const timeX = (y) => -W + (2 * W * (cfun(y) - dom.c0)) / (dom.c1 - dom.c0 || 1);
 const xYear = (x) => cinv(dom.c0 + ((x + W) / (2 * W)) * (dom.c1 - dom.c0));
 
 function build(animate = true) {
+  if (S.mode === "context") return buildContext(animate);
   const old = byLabel;
   const m = new Map();
   store.pages.forEach((p, pi) => {
@@ -367,6 +524,44 @@ function build(animate = true) {
   layout(animate);
   updateSearch();
 }
+// ---------- 文脈モード：文を点にして、主張・根拠・論拠のつながりを見せる ----------
+const CLH = 2.6;
+// 縦長の画面では横幅を詰めて、役割の高さの差が見えるようにする
+const ctxW = () => clamp(W * (innerWidth / innerHeight) * 1.25, 3.2, W);
+const ROLE_COLOR = { CL: "#86bcff", DA: "#69d8bb", WA: "#ffb879", QU: "#d6c7ff", RE: "#ff98a8", PR: "#a9b4c2", CK: "#a9b4c2" };
+const ROLE_Y = { CL: 1.5, WA: 0.85, DA: 0.25, PR: 0.25, CK: 0.55, QU: -0.3, RE: -0.3 };
+const ROLE_Z = { CL: 0, DA: 0.9, WA: -0.9, PR: 0.5, CK: 0.3, QU: 1.6, RE: -1.6 };
+let ctxPages = [];
+// サンプルは保存済みの古いデータでも、元の文章から作り直せる
+function argOf(p) {
+  if (!p.arg && p.sample) { const s = Object.values(SAMPLES).find((x) => x.title === p.title); if (s) { p.arg = ARG.analyzeArgument(s.text); save(); } }
+  return p.arg;
+}
+function buildContext(animate) {
+  const old = byLabel, selKey = S.sel?.key;
+  items = []; edges = []; ctxPages = [];
+  store.pages.forEach((p, pi) => {
+    const a = argOf(p); if (!a?.nodes?.length) return;
+    const ly = ctxPages.length; ctxPages.push(pi);
+    const byI = new Map();
+    for (const n of a.nodes) {
+      const key = `${p.id}:${n.i}`, o = old.get(key), f = a.finds.filter(([i]) => i === n.i);
+      const it = Object.assign(o || { la: 0, v: 0, pos: null }, { key, label: `${n.c} ${n.t}`, text: n.t, code: n.c, node: n, finds: f, page: pi, pages: [pi], layer: pi, ly,
+        frac: a.n > 1 ? n.i / (a.n - 1) : 0.5, count: (n.c === "CL" ? 3 : 1) + f.length * 2, nb: [], inL: [], outL: [], snippets: [] });
+      byI.set(n.i, it); items.push(it);
+    }
+    for (const [from, to, kind, label] of a.links) {
+      const A = byI.get(from), B = byI.get(to); if (!A || !B) continue;
+      edges.push([A, B, 2, kind, label]); A.nb.push([B, 2]); B.nb.push([A, 2]); A.outL.push([B, kind, label]); B.inL.push([A, kind, label]);
+    }
+  });
+  // 根拠・論拠につながっていない主張（人が見て「途切れ」に気づくための印）
+  for (const it of items) it.gap = it.code === "CL" && !it.inL.length;
+  byLabel = new Map(items.map((it) => [it.key, it]));
+  S.sel = selKey ? byLabel.get(selKey) || null : null;
+  layout(animate); updateSearch();
+}
+const contextPos = (it) => ({ x: ctxW() * (2 * it.frac - 1), y: it.ly * CLH + ROLE_Y[it.code] + (it.node.k ? 0.4 : 0), z: ROLE_Z[it.code] + (hash01(it.key) - 0.5) * 0.5 });
 function historyPos(it) { return { x: timeX(it.year), y: it.layer * LH, z: (hash01(it.label) - 0.5) * 2 * (ZD - 0.3) }; }
 let kwCache = null;
 function keywordLayout() {
@@ -397,7 +592,7 @@ let anim = null;
 function layout(animate) {
   const kw = S.mode === "keyword" ? keywordLayout() : null;
   items.forEach((it, i) => {
-    const to = kw ? kw[i] : historyPos(it);
+    const to = kw ? kw[i] : S.mode === "context" ? contextPos(it) : historyPos(it);
     it.from = it.pos ? { ...it.pos } : { ...to };
     it.to = to;
     if (!it.pos) it.pos = { ...to };
@@ -466,7 +661,7 @@ function fitView(list = items.filter(visible), dur) {
   const P = list.map((i) => i.to || i.pos);
   const xs = P.map((p) => p.x), ys = P.map((p) => p.y), zs = P.map((p) => p.z);
   const mid = (a) => (Math.min(...a) + Math.max(...a)) / 2;
-  const ang = S.mode === "history" ? HOME : { yaw: cam.yaw, pitch: 0.3 };
+  const ang = S.mode === "history" ? HOME : S.mode === "context" ? { yaw: -0.32, pitch: 0.3 } : { yaw: cam.yaw, pitch: 0.3 };
   const tgt = { tx: mid(xs), ty: mid(ys), tz: mid(zs), ...ang };
   // 画面に全部収まる距離を探す（上のバーと下の操作部分を避ける）
   const [top, bot] = viewBounds();
@@ -516,7 +711,7 @@ let labelsMoving = false;
 function draw(dt) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  if (S.guides) { gbuf = new Map(); S.mode === "history" ? drawHistoryGuides() : drawKeywordGuides(); flushGuides(); }
+  if (S.guides) { gbuf = new Map(); S.mode === "history" ? drawHistoryGuides() : S.mode === "context" ? drawContextGuides() : drawKeywordGuides(); flushGuides(); }
   const q = S.q, sel = S.sel, selN = new Set(sel ? sel.nb.map(([b]) => b) : []);
   // ノードの投影
   const P = [];
@@ -535,12 +730,21 @@ function draw(dt) {
   // つながり
   const inP = new Set(P);
   ctx.lineWidth = 1;
-  for (const [A, B, wt] of edges) {
+  for (const [A, B, wt, kind] of edges) {
     if (A.alpha === undefined || A.v < 0.01 || B.v < 0.01 || !inP.has(A) && !inP.has(B)) continue;
     const hot = sel && (A === sel || B === sel);
     if (q && !(A.match && B.match) && !hot) continue;
     const s = seg([A.pos.x, A.pos.y, A.pos.z], [B.pos.x, B.pos.y, B.pos.z]);
     if (!s) continue;
+    if (kind) {
+      // 文脈モード：役割の色の矢印（根拠 → 主張）
+      const a = (hot ? 1 : 0.6 * fog(s[4]) * (sel ? 0.4 : 1)) * Math.min(A.v, B.v);
+      ctx.strokeStyle = hexA(ROLE_COLOR[kind] || "#a9b4c2", a); ctx.lineWidth = hot ? 2.4 : 1.5;
+      ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); ctx.stroke();
+      const ang = Math.atan2(s[3] - s[1], s[2] - s[0]), mx = s[0] + (s[2] - s[0]) * 0.6, my = s[1] + (s[3] - s[1]) * 0.6, L = hot ? 10 : 8;
+      ctx.beginPath(); ctx.moveTo(mx - L * Math.cos(ang - 0.45), my - L * Math.sin(ang - 0.45)); ctx.lineTo(mx, my); ctx.lineTo(mx - L * Math.cos(ang + 0.45), my - L * Math.sin(ang + 0.45)); ctx.stroke();
+      continue;
+    }
     const a = hot ? 0.85 : Math.min(0.06 + 0.05 * wt, 0.28) * fog(s[4]) * Math.min(A.v, B.v) * (sel ? 0.4 : 1);
     ctx.strokeStyle = hot ? `rgba(255,196,77,${a})` : `rgba(160,190,230,${a})`;
     ctx.lineWidth = hot ? 1.6 : 1;
@@ -558,15 +762,23 @@ function draw(dt) {
   P.sort((a, b) => b.D - a.D);
   for (const it of P) {
     ctx.globalAlpha = it.alpha;
-    ctx.fillStyle = colorOf(it, 1);
-    ctx.beginPath(); ctx.arc(it.sx, it.sy, it.sr, 0, 7); ctx.fill();
-    ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1; ctx.stroke();
+    if (it.gap) {
+      // 根拠につながっていない主張は、中を空けた点線の輪
+      ctx.fillStyle = "#0b1220"; ctx.beginPath(); ctx.arc(it.sx, it.sy, it.sr, 0, 7); ctx.fill();
+      ctx.setLineDash([3, 3]); ctx.strokeStyle = colorOf(it, 1); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+    } else {
+      ctx.fillStyle = colorOf(it, 1);
+      ctx.beginPath(); ctx.arc(it.sx, it.sy, it.sr, 0, 7); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1; ctx.stroke();
+    }
+    if (it.finds?.length) { ctx.fillStyle = "#ffc44d"; ctx.beginPath(); ctx.arc(it.sx + it.sr * 0.8, it.sy - it.sr * 0.8, clamp(it.sr * 0.45, 3, 7), 0, 7); ctx.fill(); }
     if (it === sel) { ctx.globalAlpha = 1; ctx.strokeStyle = "#ffc44d"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(it.sx, it.sy, it.sr + 5, 0, 7); ctx.stroke(); }
   }
   ctx.globalAlpha = 1;
   drawLabels(P, dt, selN);
 }
-const colorOf = (it, a) => { const c = store.pages[it.layer]?.color || "#48a8ff"; return a >= 1 ? c : c + Math.round(clamp(a, 0, 1) * 255).toString(16).padStart(2, "0"); };
+const hexA = (c, a) => c + Math.round(clamp(a, 0, 1) * 255).toString(16).padStart(2, "0");
+const colorOf = (it, a) => { const c = (it.code && ROLE_COLOR[it.code]) || store.pages[it.layer]?.color || "#48a8ff"; return a >= 1 ? c : c + Math.round(clamp(a, 0, 1) * 255).toString(16).padStart(2, "0"); };
 function drawLabels(P, dt, selN) {
   const q = S.q, sel = S.sel, placed = [];
   const topY = $("top").getBoundingClientRect().bottom + 4;
@@ -667,6 +879,31 @@ function drawHistoryGuides() {
     const c = proj(timeX(t.y), FLOOR, ZD);
     ctx.fillStyle = `rgba(190,200,215,${fog(c.D)})`;
     ctx.fillText(shortYear(t.y), t.p[0], t.p[1] + 6);
+  }
+  ctx.textAlign = "start"; gbuf = new Map();
+}
+function drawContextGuides() {
+  const CW = ctxW(), xL = -CW - 0.3, xR = CW + 0.3, Z = 1.9, ticks = [];
+  ctxPages.forEach((pi, ly) => {
+    const p = store.pages[pi]; if (!p || p.hidden) return;
+    const y0 = ly * CLH - 0.6;
+    for (const z of [-Z, 0, Z]) line([xL, y0, z], [xR, y0, z], "rgba(120,140,165,A)", 1, [4, 6]);
+    for (let k = 0; k <= 4; k += 1) {
+      const x = -CW + (2 * CW * k) / 4; line([x, y0, -Z], [x, y0, Z], "rgba(120,140,165,A)", 1, [3, 6]);
+      if (ticks.length < 5 || p.arg?.np) {
+        // PDFはページ番号、それ以外は本文の位置
+        const a = p.arg, f = k / 4;
+        let t = ["冒頭", "25%", "50%", "75%", "終わり"][k];
+        if (a?.np) { const n = a.nodes.reduce((b, n) => (Math.abs(n.i / Math.max(a.n - 1, 1) - f) < Math.abs(b.i / Math.max(a.n - 1, 1) - f) ? n : b), a.nodes[0]); t = `p.${n.g}`; }
+        ticks.push([x, y0, t]);
+      }
+    }
+  });
+  flushGuides();
+  ctx.font = "12px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const [x, y0, t] of ticks) {
+    const c = proj(x, y0, Z); if (c.D < NEAR) continue;
+    const [sx, sy] = toScreen(c); ctx.fillStyle = `rgba(190,200,215,${fog(c.D)})`; ctx.fillText(t, sx, sy + 6);
   }
   ctx.textAlign = "start"; gbuf = new Map();
 }
@@ -806,6 +1043,7 @@ function hl(text, word) { const t = esc(text), k = esc(word); return k ? t.split
 function pageChip(pi) { const p = store.pages[pi]; return p ? `<span class="chip"><i style="background:${p.color}"></i>${esc(p.title.length > 18 ? p.title.slice(0, 17) + "…" : p.title)}</span>` : ""; }
 const srcLink = (p) => !p ? "" : p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(p.title)}</a>` : esc(p.title);
 function select(it, flyIt = true) {
+  if (it.code) return selectContext(it, flyIt);
   S.sel = it; view = "detail"; dirty = true;
   const span = it.yearMax - it.yearMin > 1 ? `${fmtYear(it.yearMin)}〜${fmtYear(it.yearMax)}` : fmtYear(it.year);
   peek.innerHTML = `<i style="width:12px;height:12px;border-radius:4px;background:${store.pages[it.layer]?.color}"></i><b>${esc(it.label)}</b><small>${esc(span)}</small>`;
@@ -817,7 +1055,46 @@ function select(it, flyIt = true) {
   if (flyIt) flyTo({ tx: it.pos.x, ty: it.pos.y, tz: it.pos.z, dist: Math.min(cam.dist, S.mode === "history" ? 7 : 9) });
   else if (S.mode === "history") flyTo({ tx: it.pos.x, tz: it.pos.z * 0.3 }, 500);
 }
+const marks = (text, words) => { let t = esc(text); for (const w of [...new Set(words.filter(Boolean).map((x) => esc(x.replace(/[、,]$/, ""))))].sort((a, b) => b.length - a.length)) t = t.split(w).join(`<mark>${w}</mark>`); return t; };
+const roleName = (it) => ARG.ROLE_NAME[it.code] + (it.node.k ? "（結論）" : it.node.p ? "（予測）" : "");
+const whereOf = (it) => (it.node.g ? `PDF ${it.node.g}ページ` : `本文の${Math.round(it.frac * 100)}%あたり`);
+const dot = (c) => `<i style="background:${ROLE_COLOR[c]}"></i>`;
+const shortT = (t, n = 34) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
+function selectContext(it, flyIt) {
+  S.sel = it; view = "detail"; dirty = true;
+  const n = it.node, p = store.pages[it.page];
+  peek.innerHTML = `<i style="width:12px;height:12px;border-radius:6px;background:${ROLE_COLOR[n.c]}"></i><b>${esc(roleName(it))}：${esc(n.t)}</b><small>${esc(whereOf(it))}</small>`;
+  const tags = [n.q ? "引用・伝聞" : "", ...(n.h || []).map((x) => `限定「${x}」`)].filter(Boolean);
+  const link = ([o, kind, label], dir) => `<li><button class="main" data-go="${esc(o.key)}">${dot(o.code)}<span>${dir} ${esc(ARG.ROLE_NAME[kind] || "")}「${esc(label)}」：${esc(o.text)}</span></button></li>`;
+  body.innerHTML = `<h2>${esc(roleName(it))}</h2><p class="meta">${esc(whereOf(it))} ・ ${srcLink(p)}</p>
+    <blockquote>${marks(n.t, [n.s, ...(n.h || [])])}</blockquote>
+    ${tags.length ? `<div class="chips">${tags.map((t) => `<span class="chip">${esc(t)}</span>`).join("")}</div>` : ""}
+    ${it.gap ? `<p class="note">この主張に向かう根拠・論拠のつながりは見つかっていません。前後の文で支えられているか、原文で確かめてください。</p>` : ""}
+    ${it.finds.length ? `<h3>確認ポイント</h3>${it.finds.map(([, rule, title, detail]) => `<div class="find"><b>${esc(title)}</b><small>${esc(rule)}</small><p>${esc(detail)}</p></div>`).join("")}` : ""}
+    ${it.inL.length || it.outL.length ? `<h3>つながり</h3><ul class="list">${it.inL.map((l) => link(l, "←")).join("")}${it.outL.map((l) => link(l, "→")).join("")}</ul>` : ""}
+    <p class="note">ルールに当てはまった候補です。文章の正しさを判定するものではありません。</p>`;
+  if (sheetState === "peek") setSheet("half");
+  if (flyIt) flyTo({ tx: it.pos.x, ty: it.pos.y, tz: it.pos.z, dist: Math.min(cam.dist, 8) });
+  else flyTo({ tx: it.pos.x, tz: it.pos.z * 0.3 }, 500);
+}
+function showContextSummary() {
+  view = "summary";
+  const vis = items.filter(visible), fs = vis.filter((it) => it.finds.length), gaps = vis.filter((it) => it.gap);
+  const nf = fs.reduce((n, it) => n + it.finds.length, 0);
+  peek.innerHTML = `<b>文 ${vis.length}件 ・ 確認ポイント ${nf}件</b><small>上に引くと一覧</small>`;
+  const counts = {}; for (const it of vis) counts[it.code] = (counts[it.code] || 0) + 1;
+  const row = (it, txt) => `<li><button class="main" data-go="${esc(it.key)}">${dot(it.code)}<span>${txt}</span><small>${esc(it.node.g ? "p." + it.node.g : shortT(store.pages[it.page]?.title || "", 8))}</small></button></li>`;
+  const missing = store.pages.filter((p) => !p.hidden && !argOf(p));
+  body.innerHTML = `<div class="legend">${["CL", "DA", "WA", "QU", "RE", "PR"].map((c) => `<span>${dot(c)}${ARG.ROLE_NAME[c]}${counts[c] ? ` ${counts[c]}` : ""}</span>`).join("")}</div>
+  <p class="note" style="margin-top:0">横は本文の位置、高さは役割（主張が上）。矢印は根拠・論拠から主張へのつながり、黄色の印は確認ポイント、点線の輪は根拠につながっていない主張です。</p>
+  <h3>確認ポイント ${nf}件</h3>${fs.length ? `<ul class="list">${fs.slice(0, 80).flatMap((it) => it.finds.map(([, , title]) => row(it, `<b>${esc(title)}</b>：${esc(it.text)}`))).join("")}</ul>` : `<p class="note">ルールに当てはまる箇所はありません。</p>`}
+  <h3>根拠につながっていない主張 ${gaps.length}件</h3>${gaps.length ? `<ul class="list">${gaps.slice(0, 60).map((it) => row(it, esc(it.text))).join("")}</ul>` : `<p class="note">すべての主張に、根拠・論拠のつながりがあります。</p>`}
+  ${missing.length ? `<h3>文脈のデータがないページ ${missing.length}件</h3><p class="note" style="margin-top:0">以前に追加したページは、文脈モード用のデータがありません。${missing.some((p) => p.url && !p.partial) ? "URLのあるページは読み直して作れます。" : "もう一度追加すると表示されます。"}</p>
+    ${missing.some((p) => p.url && !p.partial) ? `<div class="row"><button class="btn" id="reread">URLのページを読み直す</button></div>` : ""}` : ""}
+  <p class="note">ルールに当てはまった候補を示すもので、文章の正しさを判定するものではありません。読み取りはこの端末の中だけで行います。</p>`;
+}
 function showSummary() {
+  if (S.mode === "context") return showContextSummary();
   view = "summary";
   const vis = items.filter(visible), np = store.pages.filter((p) => !p.hidden).length;
   peek.innerHTML = `<b>キーワード ${vis.length}件 ・ ページ ${np}件</b><small>上に引くと一覧</small>`;
@@ -827,6 +1104,12 @@ function showSummary() {
 }
 function showResults() {
   view = "results";
+  if (S.mode === "context") {
+    const m = items.filter((it) => it.match && visible(it));
+    peek.innerHTML = `<b>「${esc(S.q)}」を含む文 ${m.length}件</b><small>タップで移動</small>`;
+    body.innerHTML = m.length ? `<ul class="list">${m.map((it) => `<li><button class="main" data-go="${esc(it.key)}">${dot(it.code)}<span>${hl(it.text, S.q)}</span><small>${esc(ARG.ROLE_NAME[it.code])}</small></button></li>`).join("")}</ul>` : `<p class="note">一致する文はありません。</p>`;
+    return;
+  }
   const m = items.filter((it) => it.match && visible(it)).sort((a, b) => b.count - a.count);
   peek.innerHTML = `<b>「${esc(S.q)}」の検索結果 ${m.length}件</b><small>タップで移動</small>`;
   body.innerHTML = m.length ? `<ul class="list">${m.map((it) => `<li><button class="main" data-go="${esc(it.label)}"><i style="background:${store.pages[it.layer]?.color}"></i><span>${hl(it.label, S.q)}</span><small>${esc(shortYear(it.year))} ・ ${it.count}回</small></button></li>`).join("")}</ul>` : `<p class="note">一致するキーワードはありません。</p>`;
@@ -835,7 +1118,7 @@ const SEG = (id, cur, opts) => `<div class="seg" data-set="${id}">${opts.map(([v
 function showMenu() {
   view = "menu";
   peek.innerHTML = `<b>ページと表示設定</b>`;
-  body.innerHTML = `<h3>追加したページ（層）</h3><ul class="list">${store.pages.map((p, i) => `<li class="${p.hidden ? "hid" : ""}"><button class="main" data-eye="${i}"><i style="background:${p.color}"></i><span>${esc(p.title)}</span><small>${p.items.length}件</small></button>
+  body.innerHTML = `<h3>追加したページ（層）</h3><ul class="list">${store.pages.map((p, i) => `<li class="${p.hidden ? "hid" : ""}"><button class="main" data-eye="${i}"><i style="background:${p.color}"></i><span>${esc(p.title)}</span><small>${p.items.length ? p.items.length + "件" : "文" + (p.arg?.nodes.length || 0)}</small></button>
     <button class="icon" data-eye="${i}" aria-label="${p.hidden ? "表示する" : "隠す"}"><svg viewBox="0 0 24 24">${p.hidden ? '<path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-3 3.4M6.5 7.5C4.3 9 3 12 3 12s4 6 9 6a9 9 0 0 0 4-1"/>' : '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'}</svg></button>
     <button class="icon danger" data-del="${i}" aria-label="削除"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join("")}</ul>
   <h3>表示設定</h3>
@@ -843,7 +1126,7 @@ function showMenu() {
   <div class="opt">時間軸${SEG("scale", S.scale, [["compressed", "圧縮"], ["linear", "等間隔"]])}</div>
   <div class="opt">ノード名${SEG("labels", S.labels, [["auto", "自動"], ["all", "全部"], ["none", "なし"]])}</div>
   <div class="opt">補助線${SEG("guides", S.guides ? "on" : "off", [["on", "表示"], ["off", "なし"]])}</div>
-  <div class="row"><button class="btn" id="copyMd">年表をMarkdownでコピー</button><button class="btn" id="resetSamples">サンプルに戻す</button></div>
+  <div class="row"><button class="btn" id="copyMd">${S.mode === "context" ? "論証メモ" : "年表"}をMarkdownでコピー</button><button class="btn" id="resetSamples">サンプルに戻す</button></div>
   <p class="note">データはこのブラウザの中だけに保存されます。文章の読み取りもこの端末の中で行い、どこにも送りません（Wikipediaの記事を読むときは、記事名だけをWikipediaに送ります）。</p>`;
   setSheet("full");
 }
@@ -852,7 +1135,7 @@ function showAdd() {
   peek.innerHTML = `<b>文章を追加</b>`;
   body.innerHTML = `<input type="text" id="addTitle" placeholder="タイトル（省略可）">
   <textarea id="addText" placeholder="WikipediaのURL、または年代を含む文章を貼り付けてください。例：1925年、バウハウスはデッサウに移転した。"></textarea>
-  <div class="row"><button class="btn pri" id="addGo">マップに追加</button><label class="btn">テキストファイル<input type="file" id="addFile" accept=".txt,.md,text/plain"></label></div>
+  <div class="row"><button class="btn pri" id="addGo">マップに追加</button><label class="btn">ファイル（テキスト・PDF）<input type="file" id="addFile" accept=".txt,.md,.pdf,text/plain,application/pdf"></label></div>
   <div class="row"><label class="btn">画像から読む（スクショ・写真）<input type="file" id="addImg" accept="image/*" multiple></label></div>
   <p class="note" id="addMsg"></p>
   <h3>見ているページを追加する</h3>
@@ -865,13 +1148,13 @@ let lastAdded = null;
 function addPage(title, text, opts = {}) {
   const p = makePage(title, text, false, opts);
   if (!p) {
-    const msg = "年代とキーワードが見つかりませんでした。年代を含む文章で試してください。", m = $("addMsg");
+    const msg = "年代・キーワードも、主張や根拠の手がかりも見つかりませんでした。別の文章で試してください。", m = $("addMsg");
     if (m && view === "add") { m.textContent = msg; m.className = "note danger"; } else toast(msg, { err: true, long: true });
     return;
   }
   store.pages.push(p); save(); build(true); lastAdded = p.id;
   S.sel = null; showSummary(); setSheet("peek");
-  toast(`「${p.title.length > 14 ? p.title.slice(0, 13) + "…" : p.title}」から${p.items.length}件を追加しました`, { undo: true });
+  toast(`「${p.title.length > 14 ? p.title.slice(0, 13) + "…" : p.title}」から${S.mode === "context" ? `文${p.arg.nodes.length}件` : `${p.items.length}件`}を追加しました`, { undo: true });
   const mine = items.filter((it) => it.pages.includes(store.pages.length - 1));
   setTimeout(() => fitView(mine, 900), 150);
 }
@@ -899,18 +1182,20 @@ body.addEventListener("click", (e) => {
     if (k === "scale") build(true);
     widthCache.clear(); dirty = true; savePrefs(); showMenu(); return;
   }
-  if (e.target.id === "resetSamples") { store.pages = []; for (const k of ["wine", "bauhaus", "rome"]) { const p = makePage(SAMPLES[k].title, SAMPLES[k].text, true); if (p) store.pages.push(p); } save(); build(true); showMenu(); fitView(undefined, 800); return; }
+  if (e.target.id === "resetSamples") { store.pages = []; for (const k of SAMPLE_KEYS) { const p = makePage(SAMPLES[k].title, SAMPLES[k].text, true); if (p) store.pages.push(p); } save(); build(true); showMenu(); fitView(undefined, 800); return; }
   if (e.target.id === "addGo") {
     const v = $("addText").value.trim();
     if (/^https?:\/\/\S+$/.test(v)) { handleShared({ title: $("addTitle").value.trim(), url: v }); return; }
     addPage($("addTitle").value.trim(), $("addText").value); return;
   }
   if (e.target.id === "install") { if (installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; showAdd(); }); } return; }
-  if (e.target.id === "copyMd") { navigator.clipboard.writeText(markdown()).then(() => toast("年表をMarkdownでコピーしました。Obsidianに貼り付けられます。"), () => toast("コピーできませんでした。", { err: true })); return; }
+  if (e.target.id === "reread") { reread(); return; }
+  if (e.target.id === "copyMd") { const ctxMd = S.mode === "context"; navigator.clipboard.writeText(ctxMd ? markdownContext() : markdown()).then(() => toast(`${ctxMd ? "論証メモ" : "年表"}をMarkdownでコピーしました。Obsidianに貼り付けられます。`), () => toast("コピーできませんでした。", { err: true })); return; }
   const sm = e.target.closest("[data-sample]"); if (sm) { const s = SAMPLES[sm.dataset.sample]; addPage(s.title, s.text); }
 });
 body.addEventListener("change", async (e) => {
   if (e.target.id !== "addFile") return; const f = e.target.files[0]; if (!f) return;
+  if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) return addPdf(f);
   addPage(f.name.replace(/\.[^.]+$/, ""), await f.text());
 });
 $("menu").addEventListener("click", () => (view === "menu" && sheetState !== "peek" ? (showSummary(), setSheet("peek")) : showMenu()));
@@ -920,7 +1205,7 @@ $("fit").addEventListener("click", () => fitView());
 // ---------- 検索 ----------
 function updateSearch() {
   const q = S.q.trim().toLowerCase();
-  let n = 0; for (const it of items) { it.match = !!q && it.label.toLowerCase().includes(q); if (it.match && visible(it)) n += 1; }
+  let n = 0; for (const it of items) { it.match = !!q && (it.text || it.label).toLowerCase().includes(q); if (it.match && visible(it)) n += 1; }
   $("qc").textContent = q ? `${n} / ${items.filter(visible).length}` : "";
   $("qx").hidden = !q; dirty = true;
 }
@@ -933,10 +1218,13 @@ $("qx").addEventListener("click", (e) => { e.preventDefault(); $("q").value = ""
 
 // ---------- モード切替 ----------
 function setMode(m) {
-  if (S.mode === m) return; S.mode = m;
+  if (S.mode === m) return; const was = S.mode; S.mode = m;
   for (const b of $("mode").children) b.classList.toggle("on", b.dataset.m === m);
   $("era").classList.toggle("off", m !== "history");
-  layout(true); savePrefs(); updateCy();
+  $("q").placeholder = m === "context" ? "文を検索" : "キーワードを検索";
+  if (was === "context" || m === "context") { S.sel = null; build(true); if (S.q) showResults(); else { showSummary(); setSheet("peek"); } }
+  else layout(true);
+  savePrefs(); updateCy();
   setTimeout(() => fitView(undefined, 800), 50);
 }
 $("mode").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setMode(b.dataset.m); });
@@ -946,7 +1234,7 @@ let hintOn = true;
 function hideHint() { if (hintOn) { hintOn = false; $("hint").classList.add("off"); } }
 setTimeout(hideHint, 6000);
 function savePrefs() { try { localStorage.setItem(KEY + "-prefs", JSON.stringify({ mode: S.mode, oneFinger: S.oneFinger, scale: S.scale, labels: S.labels, guides: S.guides })); } catch {} }
-try { const p = JSON.parse(localStorage.getItem(KEY + "-prefs")); if (p) Object.assign(S, p, { mode: "history" }); if (p?.mode === "keyword") setTimeout(() => setMode("keyword"), 0); } catch {}
+try { const p = JSON.parse(localStorage.getItem(KEY + "-prefs")); if (p) Object.assign(S, p, { mode: "history" }); if (p?.mode === "keyword" || p?.mode === "context") setTimeout(() => setMode(p.mode), 0); } catch {}
 addEventListener("resize", () => { resize(); setSheet(sheetState); });
 function start(d = {}) {
   resize(); build(false);
@@ -1032,6 +1320,33 @@ function markdown() {
   return out.join("\n");
 }
 
+// 論証メモをMarkdownで（文脈モード）
+function markdownContext() {
+  const out = ["# Notestrata 論証メモ", "", "> ルールに当てはまった候補です。正しさの判定ではありません。", ""];
+  for (const pi of ctxPages) {
+    const p = store.pages[pi]; if (p.hidden) continue;
+    out.push(`## ${p.url ? `[${p.title}](${p.url})` : p.title}`, "");
+    for (const it of items.filter((x) => x.page === pi)) {
+      out.push(`- **${it.code}** ${it.text}${it.node.g ? `（p.${it.node.g}）` : ""}${it.gap ? " ※根拠のつながりなし" : ""}`);
+      for (const [o, kind, label] of it.inL) out.push(`  - ← ${kind}「${label}」${o.text}`);
+      for (const [, rule, title] of it.finds) out.push(`  - ⚠ ${title}（${rule}）`);
+    }
+    out.push("");
+  }
+  return out.join("\n");
+}
+// 以前に追加したURLのページを読み直して、文脈モードのデータを作る
+async function reread() {
+  const list = store.pages.filter((p) => !p.arg && p.url && !p.partial);
+  let ok = 0;
+  for (const [k, p] of list.entries()) {
+    toast(`ページを読み直し中 ${k + 1}/${list.length}`, { busy: true });
+    try { const w = wikiInfo(p.url), pg = w ? await fetchWiki(w) : await fetchPage(p.url); p.arg = ARG.analyzeArgument(pg.text.slice(0, 400000)); ok += 1; } catch {}
+  }
+  save(); build(true); showSummary();
+  toast(ok === list.length ? `${ok}件のページを読み直しました。` : `${list.length - ok}件のページは読み直せませんでした。`, { err: ok < list.length });
+}
+
 // 「ホーム画面に追加」（Chromeが対応しているときだけ出す）
 let installEvt = null;
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; if (view === "add") showAdd(); });
@@ -1074,6 +1389,76 @@ async function addImages(files, title = "") {
     addPage(title || `画像から（${stamp}${files.length > 1 ? `・${files.length}枚` : ""}）`, text);
   } catch (e) {
     console.error(e); toast("画像の読み取りに失敗しました。もう一度試してください。", { err: true, long: true });
+  }
+}
+// ---------- PDFを読む（この端末の中で処理。PDFはどこにも送らない） ----------
+// 文字のあるページは pdf.js で文字を取り出し、文字のないページ（スキャンなど）は画像にして OCR で読む。
+// ページの区切りは \f で残し、文脈モードでページ番号を表示する。
+let pdfLib = null;
+const vendorUrl = (f) => new URL(`vendor/pdfjs/${f}`, location.href).href;
+async function getPdfLib() {
+  if (!pdfLib) { pdfLib = await import(vendorUrl("pdf.min.mjs")); pdfLib.GlobalWorkerOptions.workerSrc = vendorUrl("pdf.worker.min.mjs"); }
+  return pdfLib;
+}
+const CJK_CH = /[\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/;
+// 行末の扱い：文の終わりなら改行、日本語の途中なら詰める、英語なら空白（行末のハイフンは外す）。空白は単語の間だけ残す
+function pdfText(items) {
+  let out = "";
+  for (const t of items) {
+    if (typeof t.str !== "string") continue;
+    let str = t.str.replace(/\s+/g, " ");
+    if (out && /\s$/.test(out) && /^\s/.test(str)) str = str.trimStart();
+    out += str;
+    if (t.hasEOL) {
+      out = out.replace(/[ \t]+$/, "");
+      const last = out.slice(-1);
+      if (!last) continue;
+      if (/[。！？!?」』）)]/.test(last) || (/[.:]/.test(last) && !/\d$/.test(out.slice(-2, -1)))) out += "\n";
+      else if (last === "-" && /[A-Za-z]-$/.test(out.slice(-2))) out = out.slice(0, -1);
+      else if (!CJK_CH.test(last)) out += " ";
+    }
+  }
+  // 日本語の文字の間に入った空白を詰める
+  return out.replace(new RegExp(`(?<=${CJK_CH.source})[ \t]+(?=${CJK_CH.source})`, "g"), "").trim();
+}
+const OCR_MAX_PAGES = 60;
+async function addPdf(file) {
+  if (view === "add") { S.sel = null; showSummary(); setSheet("peek"); }
+  const title = file.name.replace(/\.pdf$/i, "");
+  try {
+    toast("PDFを開いています…", { busy: true });
+    const lib = await getPdfLib();
+    const task = lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), cMapUrl: vendorUrl("cmaps/"), cMapPacked: true,
+      standardFontDataUrl: vendorUrl("standard_fonts/"), wasmUrl: vendorUrl("wasm/"), isEvalSupported: false }), doc = await task.promise;
+    const pages = [], empty = [];
+    for (let n = 1; n <= doc.numPages; n += 1) {
+      if (n % 5 === 1 || n === doc.numPages) toast(`PDFの文字を取り出し中 ${n}/${doc.numPages}ページ`, { busy: true });
+      const pg = await doc.getPage(n), t = pdfText((await pg.getTextContent()).items);
+      pages.push(t); if (t.replace(/\s/g, "").length < 10) empty.push(n);
+      pg.cleanup();
+    }
+    let skipped = 0;
+    if (empty.length) {
+      const todo = empty.slice(0, OCR_MAX_PAGES); skipped = empty.length - todo.length;
+      let k = 0;
+      const ocr = await getOcr(() => {});
+      for (const n of todo) {
+        k += 1; toast(`文字のないページを読み取り中 ${k}/${todo.length}（${n}ページ）`, { busy: true });
+        const pg = await doc.getPage(n), v1 = pg.getViewport({ scale: 1 }), sc = Math.min(2.5, 2200 / Math.max(v1.width, v1.height)), vp = pg.getViewport({ scale: sc });
+        const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+        await pg.render({ canvas: c, viewport: vp }).promise;
+        const { data } = await ocr.recognize(c);
+        pages[n - 1] = tidyOcr(data.text || "").trim();
+        c.width = c.height = 0; pg.cleanup();
+      }
+    }
+    await task.destroy();
+    const text = pages.join("\f");
+    if (text.replace(/[\s\f]/g, "").length < 10) return toast("PDFから文字を読み取れませんでした。", { err: true, long: true });
+    addPage(title, text);
+    if (empty.length) setTimeout(() => toast(`${empty.length - skipped}ページは画像から文字を読み取りました${skipped ? `（残り${skipped}ページは多すぎるため読んでいません）` : ""}。読み間違いがあるかもしれません。`, { long: true }), 2500);
+  } catch (e) {
+    console.error(e); toast("PDFを読み込めませんでした。パスワード付きや壊れたPDFは読めません。", { err: true, long: true });
   }
 }
 body.addEventListener("change", (e) => { if (e.target.id === "addImg" && e.target.files.length) addImages(e.target.files); });
