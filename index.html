@@ -1325,6 +1325,10 @@ function showMenu() {
   <div class="opt">ノード名${SEG("labels", S.labels, [["auto", "自動"], ["all", "全部"], ["none", "なし"]])}</div>
   <div class="opt">補助線${SEG("guides", S.guides ? "on" : "off", [["on", "表示"], ["off", "なし"]])}</div>
   <div class="row"><button class="btn" id="copyMd">${isCtx() ? "論証メモ" : "年表"}をMarkdownでコピー</button><button class="btn" id="resetSamples">サンプルに戻す</button></div>
+  <h3>マップの保存と読み込み</h3>
+  ${newHomeReady ? `<p class="note" style="margin-top:0">Notestrataは <a href="${NEW_HOME}" target="_blank" rel="noopener" style="color:var(--accent)">${new URL(NEW_HOME).host}</a> に引っ越しました。ここで「ファイルに保存」し、新しいアプリの同じ画面で「ファイルから読み込む」を選ぶと、マップを移せます。</p>` : ""}
+  <div class="row"><button class="btn${newHomeReady ? " pri" : ""}" id="backupSave">ファイルに保存</button><label class="btn">ファイルから読み込む<input type="file" id="backupLoad" accept=".json,application/json"></label></div>
+  <p class="note">マップ・元の文章・AI分析の結果をまとめて保存します。APIキーは入りません。別の端末やブラウザに移すときや、控えに使えます。</p>
   <p class="note">データはこのブラウザの中だけに保存されます。文章の読み取りもこの端末の中で行い、どこにも送りません（Wikipediaの記事を読むときは、記事名だけをWikipediaに送ります）。例外は「AI分析」で、「送信して分析する」を押したときだけ、選んだ文章の本文をOpenAIまたはAnthropicに送ります（Codexを使うときは、保存したファイルをPCで処理したときに送ります）。</p>`;
   setSheet("full");
 }
@@ -1384,6 +1388,7 @@ body.addEventListener("click", (e) => {
     widthCache.clear(); dirty = true; savePrefs(); showMenu(); return;
   }
   if (e.target.id === "resetSamples") { store.pages.forEach((p) => forgetPage(p.id)); store.pages = []; for (const k of SAMPLE_KEYS) { const p = makePage(SAMPLES[k].title, SAMPLES[k].text, true); if (p) store.pages.push(p); } save(); build(true); showMenu(); fitView(undefined, 800); return; }
+  if (e.target.id === "backupSave") { backupSave(); return; }
   if (e.target.id === "addGo") {
     const v = $("addText").value.trim();
     if (/^https?:\/\/\S+$/.test(v)) { handleShared({ title: $("addTitle").value.trim(), url: v }); return; }
@@ -1395,6 +1400,7 @@ body.addEventListener("click", (e) => {
   if (e.target.id === "copyMd") { const ctxMd = isCtx(); navigator.clipboard.writeText(ctxMd ? markdownContext() : markdown()).then(() => toast(`${ctxMd ? "論証メモ" : "年表"}をMarkdownでコピーしました。Obsidianに貼り付けられます。`), () => toast("コピーできませんでした。", { err: true })); return; }
   const sm = e.target.closest("[data-sample]"); if (sm) { const s = SAMPLES[sm.dataset.sample]; addPage(s.title, s.text); }
 });
+body.addEventListener("change", (e) => { if (e.target.id === "backupLoad" && e.target.files[0]) backupLoad(e.target.files[0]); });
 body.addEventListener("change", async (e) => {
   if (e.target.id !== "addFile") return; const f = e.target.files[0]; if (!f) return;
   if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) return addPdf(f);
@@ -1629,6 +1635,50 @@ async function codexImport(file) {
   showSummary(); setSheet("half"); setTimeout(() => fitView(items.filter((it) => store.pages[it.page]?.id === p.id), 900), 150);
   toast(`結果を読み込みました。文${rec.nodes.length}件、つながり${rec.links.length}件${done ? "" : "。まだ途中なので、PCでもう一度実行すると残りを処理します"}`, { long: true });
 }
+// 全部のマップ（元の文章とAIの結果も）を1つのファイルに保存し、別の端末やURLで読み込む。APIキーは入れない
+const BACKUP = "notestrata-backup";
+async function backupSave() {
+  const texts = {}, ai = {};
+  for (const p of store.pages) {
+    const t = await dbDo("text", "readonly", (o) => o.get(p.id)); if (t) texts[p.id] = t;
+    const r = await dbDo("ai", "readonly", (o) => o.get(p.id)); if (r) ai[p.id] = r;
+  }
+  const d = new Date(), z = (n) => String(n).padStart(2, "0"), a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ format: BACKUP, v: 1, at: d.toISOString(), pages: store.pages, texts, ai })], { type: "application/json" }));
+  a.download = `${BACKUP}-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  toast(`${store.pages.length}件のページをファイルに保存しました。`, { long: true });
+}
+async function backupLoad(file) {
+  const bad = (msg) => toast(msg, { err: true, long: true });
+  let b; try { b = JSON.parse(await file.text()); } catch {}
+  if (b?.format !== BACKUP || b.v !== 1 || !Array.isArray(b.pages)) return bad("Notestrataの保存ファイル（notestrata-backup….json）ではないようです。");
+  const ok = (p) => p && /^p\w+$/.test(p.id) && typeof p.title === "string" && /^#[0-9a-f]{6}$/i.test(p.color) && Array.isArray(p.items) && Array.isArray(p.edges);
+  const have = new Set(store.pages.map((p) => p.id)), samples = new Set(store.pages.filter((p) => p.sample).map((p) => p.title));
+  const add = b.pages.filter((p) => ok(p) && !have.has(p.id) && !(p.sample && samples.has(p.title))), broken = b.pages.filter((p) => !ok(p)).length;
+  const tail = broken ? `${broken}件は壊れていて読み込めませんでした。` : "";
+  if (!add.length) return bad(tail || "ファイルのページは、すべてすでに入っています。");
+  // 入りきらないときは、途中まで入った状態にせず元に戻す
+  const before = store.pages; store.pages = [...before, ...add];
+  try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { store.pages = before; return bad("ブラウザの保存容量が足りず、読み込めませんでした。いらないページを削除してからもう一度試してください。"); }
+  let lost = 0;
+  for (const p of add) {
+    if (typeof b.texts?.[p.id] === "string" && !(await keepText(p.id, b.texts[p.id]))) lost += 1;
+    const r = b.ai?.[p.id];
+    if (r?.id === p.id) { AI.results.set(p.id, r); if (!(await dbDo("ai", "readwrite", (o) => o.put(r, p.id)))) lost += 1; }
+  }
+  S.sel = null; build(true); showSummary(); setSheet("peek"); fitView(undefined, 700);
+  toast(`${add.length}件のページを読み込みました。${tail}${lost ? "元の文章かAIの結果の一部は保存できませんでした。" : ""}`, { err: !!(broken || lost), long: true });
+}
+// 引っ越し：前のURLで開いたときだけ、新しいURLが動いているか確かめてから案内する
+const NEW_HOME = "https://notestrata.nogimetogo.com/";
+let newHomeReady = false;
+if (location.hostname === "nogimetogo.github.io") fetch(NEW_HOME + "manifest.webmanifest", { cache: "no-store" }).then((r) => r.json()).then((m) => {
+  if (m.name !== "Notestrata") return;
+  newHomeReady = true; if (view === "menu") showMenu();
+  toast("Notestrataは新しいURLに引っ越しました。右上のメニューからマップを移せます。", { long: true });
+}).catch(() => {});
+
 async function aiRun(id) {
   const p = store.pages.find((x) => x.id === id), provider = AI.provider, model = AI.model[provider], key = getKey(provider);
   if (!p || !key || AI.run) return;
@@ -2022,7 +2072,7 @@ async function addFiles(files) {
   for (const f of files.filter(isPdf)) await addPdf(f);
   if (imgs.length) await addImages(imgs);
   for (const f of files.filter((f) => !isPdf(f) && !f.type.startsWith("image/"))) {
-    if (/\.json$/i.test(f.name)) await codexImport(f);
+    if (/\.json$/i.test(f.name)) await (f.name.startsWith(BACKUP) ? backupLoad(f) : codexImport(f));
     else if (f.type.startsWith("text/") || /\.(txt|md|markdown|text)$/i.test(f.name)) addPage(f.name.replace(/\.[^.]+$/, ""), await f.text());
     else toast(`「${f.name}」は読めない形式です。PDF・画像・テキストファイルに対応しています。`, { err: true, long: true });
   }

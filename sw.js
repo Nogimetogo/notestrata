@@ -1,6 +1,6 @@
 // Notestrata service worker: keeps the app usable offline and receives shares.
 // Only same-origin files are cached; requests to Wikipedia etc. pass straight through.
-const CACHE = "notestrata-v9";
+const CACHE = "notestrata-v10";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -25,9 +25,11 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== location.origin) return;
   if (req.method === "POST" && url.pathname.endsWith("/share")) { e.respondWith(receiveShare(req)); return; }
   if (req.method !== "GET") return;
-  // The page itself: network first (to get updates), cache when offline.
+  // The page itself: network first (to get updates), cache when offline or when the site answers with an error
+  // (so an installed app still opens, and its maps can be saved to a file, after its old address stops).
   if (req.mode === "navigate") {
     e.respondWith(fetch(req).then((res) => {
+      if (res.status >= 400) return caches.match("./").then((hit) => hit || res);
       const copy = res.clone(); caches.open(CACHE).then((c) => c.put("./", copy)); return res;
     }).catch(() => caches.match("./")));
     return;

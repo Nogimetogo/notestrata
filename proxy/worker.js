@@ -4,7 +4,7 @@
 // that block direct reading from other sites. Nothing is stored or logged here.
 // Only the Notestrata app's own address may use it.
 
-const ALLOWED_ORIGINS = ["https://nogimetogo.github.io", "https://nogimetogo.com", "http://localhost:8765"];
+const ALLOWED_ORIGINS = ["https://notestrata.nogimetogo.com", "https://nogimetogo.github.io", "https://nogimetogo.com", "http://localhost:8765"];
 const MAX_BYTES = 3_000_000;
 
 export default {
