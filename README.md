@@ -29,8 +29,8 @@ Everything else runs on the device, except AI分析 as described above. Data sta
 - `proxy/` optional page reader (Cloudflare Worker)
 - `icons/`
 
-Must be served over HTTPS. The live app is https://notestrata.nogimetogo.com/ (Cloudflare Pages, deployed from `main`):
-build command `sh build.sh`, output directory `dist`. `build.sh` copies only the files the app needs.
+Must be served over HTTPS. The live app is https://notestrata.nogimetogo.com/ (Cloudflare Workers static assets, deployed from `main`):
+build command `sh build.sh`, deploy command `npx wrangler deploy` (settings in `wrangler.jsonc`). `build.sh` copies only the files the app needs.
 
 Maps can be moved to another address or device with ☰ > マップの保存と読み込み (one JSON file with maps, original texts and AI results; API keys are left out).
 
