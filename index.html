@@ -84,6 +84,7 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;cursor:p
 .note{color:var(--muted);font-size:13px;margin:10px 0 0}
 .danger{color:#ff7b72}
 .sendbox{border:1px solid var(--warm);border-radius:12px;padding:10px 14px;margin:14px 0 0;font-size:14px;line-height:1.7}.sendbox b{color:var(--warm)}
+code{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-size:13px}
 .ck{display:flex;align-items:center;gap:8px;min-height:40px;font-size:14px}.ck input{width:18px;height:18px;flex:none}
 .phr{display:block;font-size:16px;margin-bottom:4px}blockquote .sur{color:var(--muted);font-size:13.5px}
 .cx{margin:2px 0 10px;font-size:16px;line-height:1.75}.cx .sur{color:var(--muted);font-size:14px}.cx mark{background:none;color:var(--warm);font-weight:700}.tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 14px;font-size:13px}.tag{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;border:1px solid;font-weight:700}.tag.g{border-color:#3a4656;color:var(--muted);font-weight:400}.sup{list-style:none;margin:0 0 14px;padding:0 0 0 14px;border-left:2px solid #3a4656}.sup li{margin:0 0 8px}.sup button{all:unset;cursor:pointer;display:block;font-size:14px;line-height:1.6}.sup .ar{color:var(--muted);margin-right:6px}.faint{color:var(--muted);opacity:.75;font-size:12.5px;line-height:1.6;margin:4px 0}.faint b{font-weight:600}
@@ -1324,7 +1325,7 @@ function showMenu() {
   <div class="opt">ノード名${SEG("labels", S.labels, [["auto", "自動"], ["all", "全部"], ["none", "なし"]])}</div>
   <div class="opt">補助線${SEG("guides", S.guides ? "on" : "off", [["on", "表示"], ["off", "なし"]])}</div>
   <div class="row"><button class="btn" id="copyMd">${isCtx() ? "論証メモ" : "年表"}をMarkdownでコピー</button><button class="btn" id="resetSamples">サンプルに戻す</button></div>
-  <p class="note">データはこのブラウザの中だけに保存されます。文章の読み取りもこの端末の中で行い、どこにも送りません（Wikipediaの記事を読むときは、記事名だけをWikipediaに送ります）。例外は「AI分析」で、「送信して分析する」を押したときだけ、選んだ文章の本文をOpenAIまたはAnthropicに送ります。</p>`;
+  <p class="note">データはこのブラウザの中だけに保存されます。文章の読み取りもこの端末の中で行い、どこにも送りません（Wikipediaの記事を読むときは、記事名だけをWikipediaに送ります）。例外は「AI分析」で、「送信して分析する」を押したときだけ、選んだ文章の本文をOpenAIまたはAnthropicに送ります（Codexを使うときは、保存したファイルをPCで処理したときに送ります）。</p>`;
   setSheet("full");
 }
 function showAdd() {
@@ -1405,17 +1406,20 @@ $("fit").addEventListener("click", () => fitView());
 
 // ---------- AI分析：利用者のAPIキーで、選んだ文章をOpenAI（GPT）かAnthropic（Claude）に送って読んでもらう ----------
 // ・送るのは「送信して分析する」を押したときだけ。このブラウザから各社のAPIへ直接送り、Notestrataのサーバーは通らない
+// ・「ChatGPT Codex」はAPIキーを使わない。分析用ファイルを保存し、PCで codex/notestrata-codex.mjs が処理した結果を読み込む
 // ・文には番号を付けて送り、AIには番号で答えてもらう。画面に出す文は必ず元の文章から取る（AIが作った文は本文として出さない）
 // ・確信の低いつながりは線にせず、文の詳細に「可能性」として出す
 // 料金は100万トークンあたりのドル [入力, 出力]。2026-12-26に公式の料金表で確認
 const AI_PROVIDERS = {
-  openai: { name: "GPT（OpenAI）", host: "api.openai.com", company: "OpenAI", hint: "sk-…", keyUrl: "https://platform.openai.com/api-keys", tokPerChar: 1,
+  codex: { name: "ChatGPT Codex", company: "OpenAI", codex: true,
+    models: { "gpt-6.2-sol": ["GPT-6.2 Sol（標準）", 0, 0], "gpt-6-luna": ["GPT-6 Luna（軽い）", 0, 0], "gpt-6.3-astra": ["GPT-6.3 Astra（高性能）", 0, 0] } },
+  openai: { name: "GPT API", host: "api.openai.com", company: "OpenAI", hint: "sk-…", keyUrl: "https://platform.openai.com/api-keys", tokPerChar: 1,
     models: { "gpt-6.2-sol": ["GPT-6.2 Sol（標準）", 2, 10], "gpt-6-luna": ["GPT-6 Luna（安い）", 0.1, 0.5], "gpt-6.3-astra": ["GPT-6.3 Astra（高性能）", 8, 40] } },
-  anthropic: { name: "Claude（Anthropic）", host: "api.anthropic.com", company: "Anthropic", hint: "sk-ant-…", keyUrl: "https://platform.claude.com/settings/keys", tokPerChar: 1.3,
+  anthropic: { name: "Claude API", host: "api.anthropic.com", company: "Anthropic", hint: "sk-ant-…", keyUrl: "https://platform.claude.com/settings/keys", tokPerChar: 1.3,
     models: { "claude-opus-5-6": ["Claude Opus 5.6（標準）", 4, 20], "claude-sonnet-5-6": ["Claude Sonnet 5.6（中間）", 2, 10], "claude-haiku-5-5": ["Claude Haiku 5.5（安い）", 0.1, 0.5] } },
 };
 const AI_VER = 1, AI_CHUNK = 12000, AI_PARALLEL = 3, AI_MAX_OUT = 32000;
-const AI = { results: new Map(), run: null, provider: "openai", model: { openai: "gpt-6.2-sol", anthropic: "claude-opus-5-6" }, page: null, msg: "" };
+const AI = { results: new Map(), run: null, provider: "openai", model: { codex: "gpt-6.2-sol", openai: "gpt-6.2-sol", anthropic: "claude-opus-5-6" }, page: null, msg: "" };
 try { const p = JSON.parse(localStorage.getItem(KEY + "-ai")); if (AI_PROVIDERS[p?.provider]) AI.provider = p.provider; for (const k in AI_PROVIDERS) if (AI_PROVIDERS[k].models[p?.model?.[k]]) AI.model[k] = p.model[k]; } catch {}
 const saveAiPrefs = () => { try { localStorage.setItem(KEY + "-ai", JSON.stringify({ provider: AI.provider, model: AI.model })); } catch {} };
 // APIキー：ふだんはこのタブを閉じるまで。「保存する」を選んだときだけ、このブラウザに残す
@@ -1579,6 +1583,43 @@ function aiMerge(plan, parts, whole) {
   return { n: lines.length, np, nodes, links, finds };
 }
 const rangeOf = (plan, k) => { const [a, b] = plan.chunks[k]; return plan.pages ? `p.${plan.pages[a] + 1}〜${plan.pages[b - 1] + 1}` : `${k + 1}番目の部分`; };
+const aiSig = (plan, provider, model) => [AI_VER, provider, model, plan.chars, plan.lines.length, Math.floor(hash01(plan.lines.join("\n")) * 1e9)].join("|");
+function aiInput(title, plan, k) {
+  const [a, b] = plan.chunks[k], pre = plan.lines.slice(Math.max(0, a - 6), a);
+  return `題名：${title}\n${pre.length ? `\n直前の文（流れを知るための参考。番号は答えに使わない）\n${pre.join("\n")}\n` : ""}\n分析する文\n${numbered(plan.lines, Array.from({ length: b - a }, (_, j) => a + j))}`;
+}
+// Codex用：送る内容をまとめたファイルを保存し、できた結果を読み込む
+async function codexExport(id) {
+  const p = store.pages.find((x) => x.id === id); if (!p) return;
+  const plan = aiPlan(await textOf(p)), model = AI.model.codex, d = new Date(), z = (n) => String(n).padStart(2, "0");
+  const job = { format: "notestrata-job", v: 1, id, sig: aiSig(plan, "codex", model), title: p.title, model, system: AI_RULES, systemWhole: AI_WHOLE, schema: AI_SCHEMA, schemaWhole: AI_SCHEMA_WHOLE,
+    chunks: plan.chunks, inputs: plan.chunks.map((_, k) => aiInput(p.title, plan, k)), lines: plan.lines };
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(job)], { type: "application/json" }));
+  a.download = `notestrata-job-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  toast("分析用ファイルを保存しました。次にPCで処理してください。", { long: true });
+}
+async function codexImport(file) {
+  const bad = (msg) => { AI.msg = msg; toast(msg, { err: true, long: true }); if (view === "ai") showAi(); };
+  if (AI.run) return bad("いまの分析が終わってから読み込んでください。");
+  let r; try { r = JSON.parse(await file.text()); } catch {}
+  if (r?.format === "notestrata-job") return bad("これは処理前の分析用ファイルです。PCで処理してできた notestrata-result… を選んでください。");
+  if (r?.format !== "notestrata-result" || r.v !== 1 || !Array.isArray(r.parts) || !AI_PROVIDERS.codex.models[r.model]) return bad("Notestrataの結果ファイルではないようです。");
+  // 文の番号がずれないよう、同じ文章から作った結果だけを受け付ける（追加し直した文章でも、中身が同じなら使える）
+  let hit = null;
+  for (const p of [...store.pages].sort((a, b) => (b.id === r.id) - (a.id === r.id))) { const t = await textOf(p); if (!t) continue; const plan = aiPlan(t); if (aiSig(plan, "codex", r.model) === r.sig) { hit = [p, plan]; break; } }
+  if (!hit) return bad("この結果のもとになった文章が見つかりません。同じ文章を追加してから読み込んでください。");
+  const [p, plan] = hit, list = (x) => (Array.isArray(x) ? x.filter((y) => y && typeof y === "object") : []);
+  const parts = plan.chunks.map((_, k) => { const q = r.parts[k]; return q && typeof q === "object" ? { nodes: list(q.nodes), links: list(q.links), checks: list(q.checks) } : null; });
+  const whole = r.whole ? { main: Array.isArray(r.whole.main) ? r.whole.main : [], links: list(r.whole.links) } : null;
+  if (!parts.some(Boolean)) return bad("まだ結果が入っていません。PCでの処理が終わってから読み込んでください。");
+  const failed = parts.flatMap((q, k) => (q ? [] : [rangeOf(plan, k)])), done = !failed.length && (plan.chunks.length < 2 || !!whole);
+  const rec = { id: p.id, sig: r.sig, parts: null, ...aiMerge(plan, parts, whole), meta: { provider: "codex", model: r.model, at: Date.now(), use: { in: 0, out: 0 }, done, failed } };
+  AI.results.set(p.id, rec); dbDo("ai", "readwrite", (o) => o.put(rec, p.id));
+  AI.msg = ""; S.sel = null; if (S.mode !== "ai") setMode("ai"); else build(true);
+  showSummary(); setSheet("half"); setTimeout(() => fitView(items.filter((it) => store.pages[it.page]?.id === p.id), 900), 150);
+  toast(`結果を読み込みました。文${rec.nodes.length}件、つながり${rec.links.length}件${done ? "" : "。まだ途中なので、PCでもう一度実行すると残りを処理します"}`, { long: true });
+}
 async function aiRun(id) {
   const p = store.pages.find((x) => x.id === id), provider = AI.provider, model = AI.model[provider], key = getKey(provider);
   if (!p || !key || AI.run) return;
@@ -1588,7 +1629,7 @@ async function aiRun(id) {
     const plan = aiPlan(await textOf(p)), signal = run.ctl.signal;
     if (!plan.lines.length) throw new AiError("送れる文章がありません。");
     // 途中で止まったときは、同じ文章・同じモデルなら終わったところを送り直さない
-    const sig = [AI_VER, provider, model, plan.chars, plan.lines.length, Math.floor(hash01(plan.lines.join("\n")) * 1e9)].join("|"), old = AI.results.get(id);
+    const sig = aiSig(plan, provider, model), old = AI.results.get(id);
     const resume = old?.sig === sig && old.parts, parts = resume ? old.parts : plan.chunks.map(() => null), failed = new Map();
     if (resume) run.use = { ...old.meta.use };
     run.total = plan.chunks.length + (plan.chunks.length > 1 ? 1 : 0); run.done = parts.filter(Boolean).length;
@@ -1603,8 +1644,7 @@ async function aiRun(id) {
     const todo = parts.map((r, k) => (r ? -1 : k)).filter((k) => k >= 0);
     await Promise.all(Array.from({ length: AI_PARALLEL }, async () => {
       while (todo.length && !fatal && !signal.aborted) {
-        const k = todo.shift(), [a, b] = plan.chunks[k], pre = Array.from({ length: Math.min(a, 6) }, (_, j) => a - Math.min(a, 6) + j);
-        const input = `題名：${p.title}\n${pre.length ? `\n直前の文（流れを知るための参考。番号は答えに使わない）\n${pre.map((i) => plan.lines[i]).join("\n")}\n` : ""}\n分析する文\n${numbered(plan.lines, Array.from({ length: b - a }, (_, j) => a + j))}`;
+        const k = todo.shift(), input = aiInput(p.title, plan, k);
         try { parts[k] = await aiTry({ provider, model, key, system: AI_RULES, input, schema: AI_SCHEMA, signal }); run.done += 1; aiProgress(); await put(null, false); }
         catch (e) { if (e.name === "AbortError") return; if (!(e instanceof AiError) || e.stop) { fatal = e; run.ctl.abort(); return; } failed.set(k, e.message); }
       }
@@ -1641,7 +1681,7 @@ function aiProgress() {
 }
 function aiSummaryHead() {
   const list = store.pages.filter((p) => !p.hidden && AI.results.has(p.id));
-  return `${list.map((p) => { const { meta: m, links } = AI.results.get(p.id); return `<p class="meta">${esc(shortT(p.title, 30))}：${esc(AI_PROVIDERS[m.provider]?.models[m.model]?.[0] || m.model)}で分析、つながり${links.length}件、料金の目安${usd(spent(m))}${m.done ? "" : "（途中まで）"}</p>`; }).join("")}
+  return `${list.map((p) => { const { meta: m, links } = AI.results.get(p.id); return `<p class="meta">${esc(shortT(p.title, 30))}：${esc(AI_PROVIDERS[m.provider]?.models[m.model]?.[0] || m.model)}で分析、つながり${links.length}件${m.provider === "codex" ? "" : `、料金の目安${usd(spent(m))}`}${m.done ? "" : "（途中まで）"}</p>`; }).join("")}
   <div class="row" style="margin:6px 0 10px"><button class="btn${list.length ? "" : " pri"}" id="aiOpen">${list.length ? "別の文章を分析・やり直す" : "AIで分析する"}</button></div>`;
 }
 let aiDraw = 0;
@@ -1652,11 +1692,19 @@ async function showAi(id) {
   if (id) AI.page = id;
   if (AI.run) AI.page = AI.run.id;
   if (!texts.has(AI.page)) AI.page = [...store.pages].reverse().find((p) => texts.has(p.id))?.id || null;
-  const v = AI_PROVIDERS[AI.provider], model = AI.model[AI.provider], key = getKey(AI.provider), dis = AI.run ? " disabled" : "";
+  const v = AI_PROVIDERS[AI.provider], codex = !!v.codex, model = AI.model[AI.provider], key = codex ? "" : getKey(AI.provider), dis = AI.run ? " disabled" : "";
   const none = store.pages.filter((p) => !texts.has(p.id)).length;
   peek.classList.remove("hideOpen"); peek.innerHTML = `<b>AI分析</b>`;
   let send = `<p class="note">先に、右下の＋から文章かPDFを追加してください。</p>`;
-  if (AI.page) {
+  if (AI.page && codex) {
+    const plan = aiPlan(texts.get(AI.page)), calls = plan.chunks.length + (plan.chunks.length > 1 ? 1 : 0);
+    send = `<div class="sendbox"><b>送信先：OpenAI（ChatGPTのログインを使用）</b><br>手順2を実行すると、この文章の題名と本文${plan.np ? `（PDF ${plan.np}ページ）` : ""}、約${plan.chars.toLocaleString()}文字を${calls}回に分けて送ります。APIの料金はかからず、ChatGPTプランの利用枠を使います。</div>
+    ${AI.msg ? `<p class="note danger">${esc(AI.msg)}</p>` : ""}
+    <h3>1. 分析用ファイルを保存する</h3><div class="row" style="margin-top:0"><button class="btn pri" id="cxSave">分析用ファイルを保存</button></div>
+    <h3>2. PCで処理する</h3><p class="note" style="margin-top:0"><a href="codex/notestrata-codex.mjs" download style="color:var(--accent)">処理用スクリプト</a>を分析用ファイルと同じフォルダに保存し、そのフォルダのターミナルで次を実行します。</p><p style="margin:8px 0"><code>node notestrata-codex.mjs</code></p>
+    <p class="note">初回だけ準備が必要です：Node.jsを入れ、<code>npm install -g @openai/codex</code> のあと <code>codex login</code> でChatGPTにログインします。コマンド版のCodexは、ChatGPT Plus以上が対象です。</p>
+    <h3>3. 結果を読み込む</h3><div class="row" style="margin-top:0"><label class="btn">結果を読み込む（notestrata-result….json）<input type="file" id="cxLoad" accept=".json,application/json"></label></div>`;
+  } else if (AI.page) {
     const plan = aiPlan(texts.get(AI.page)), [lo, hi] = aiCost(plan, AI.provider, model), r = AI.results.get(AI.page);
     const calls = plan.chunks.length + (plan.chunks.length > 1 ? 1 : 0), cont = r?.parts?.some(Boolean) && r.meta.provider === AI.provider && r.meta.model === model;
     send = `<div class="sendbox"><b>送信先：${esc(v.company)}（${v.host}）</b><br>この文章の題名と本文${plan.np ? `（PDF ${plan.np}ページ）` : ""}、約${plan.chars.toLocaleString()}文字を${calls}回に分けて送ります。<br>料金の目安：約${usd(lo)}〜${usd(hi)}。${esc(v.company)}からAPIキーの持ち主に請求されます。</div>
@@ -1666,11 +1714,11 @@ async function showAi(id) {
   }
   body.innerHTML = `<h3>分析する文章</h3><select id="aiPage"${dis}>${store.pages.filter((p) => texts.has(p.id)).map((p) => `<option value="${esc(p.id)}"${p.id === AI.page ? " selected" : ""}>${esc(p.title)}</option>`).join("")}</select>
   ${none ? `<p class="note">以前に追加した${none}件は元の文章を保存していないため、選べません。もう一度追加すると選べます。</p>` : ""}
-  <h3>使うAI</h3><div class="seg" style="background:var(--panel2)">${Object.entries(AI_PROVIDERS).map(([k, x]) => `<button data-aip="${k}" class="${k === AI.provider ? "on" : ""}"${dis}>${esc(x.name)}</button>`).join("")}</div>
+  <h3>使うAI</h3><div class="seg" style="background:var(--panel2);max-width:100%">${Object.entries(AI_PROVIDERS).map(([k, x]) => `<button data-aip="${k}" style="padding:0 9px;font-size:13px" class="${k === AI.provider ? "on" : ""}"${dis}>${esc(x.name)}</button>`).join("")}</div>
   <select id="aiModel" aria-label="モデル" style="margin-top:10px"${dis}>${Object.entries(v.models).map(([k, [name]]) => `<option value="${k}"${k === model ? " selected" : ""}>${esc(name)}</option>`).join("")}</select>
-  <h3>${esc(v.company)}のAPIキー</h3><input type="password" id="aiKey" placeholder="${v.hint}" value="${esc(key)}" autocomplete="off" spellcheck="false"${dis}>
+  ${codex ? "" : `<h3>${esc(v.company)}のAPIキー</h3><input type="password" id="aiKey" placeholder="${v.hint}" value="${esc(key)}" autocomplete="off" spellcheck="false"${dis}>
   <label class="ck"><input type="checkbox" id="aiKeep"${keySaved(AI.provider) ? " checked" : ""}${dis}>このブラウザにキーを保存する（共用のパソコンでは使わないでください）</label>
-  <p class="note" style="margin-top:0">キーは${esc(v.company)}にだけ送ります。保存しない場合は、このタブを閉じると消えます。キーは<a href="${v.keyUrl}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(v.company)}の管理画面</a>で作れます。${AI.provider === "openai" ? "ChatGPTの月額プランとは別に、APIの支払い設定が必要です。" : "Claudeの月額プランとは別に、APIの支払い設定が必要です。"}</p>
+  <p class="note" style="margin-top:0">キーは${esc(v.company)}にだけ送ります。保存しない場合は、このタブを閉じると消えます。キーは<a href="${v.keyUrl}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(v.company)}の管理画面</a>で作れます。${AI.provider === "openai" ? "ChatGPTの月額プランとは別に、APIの支払い設定が必要です。" : "Claudeの月額プランとは別に、APIの支払い設定が必要です。"}</p>`}
   ${send}`;
   setSheet("full");
 }
@@ -1679,6 +1727,7 @@ function aiClick(e) {
   const pv = e.target.closest("[data-aip]");
   if (pv) { readKey(); AI.provider = pv.dataset.aip; AI.msg = ""; saveAiPrefs(); showAi(); return true; }
   if (e.target.id === "aiOpen") { showAi(); return true; }
+  if (e.target.id === "cxSave") { codexExport(AI.page); return true; }
   if (e.target.id === "aiStop") { AI.run?.ctl.abort(); return true; }
   if (e.target.id === "aiGo") {
     readKey();
@@ -1689,6 +1738,7 @@ function aiClick(e) {
 }
 body.addEventListener("change", (e) => {
   if (e.target.id === "aiKey" || e.target.id === "aiKeep") readKey();
+  if (e.target.id === "cxLoad" && e.target.files[0]) codexImport(e.target.files[0]);
   if (e.target.id === "aiPage") { AI.page = e.target.value; AI.msg = ""; showAi(); }
   if (e.target.id === "aiModel") { AI.model[AI.provider] = e.target.value; AI.msg = ""; saveAiPrefs(); showAi(); }
 });
@@ -1963,7 +2013,8 @@ async function addFiles(files) {
   for (const f of files.filter(isPdf)) await addPdf(f);
   if (imgs.length) await addImages(imgs);
   for (const f of files.filter((f) => !isPdf(f) && !f.type.startsWith("image/"))) {
-    if (f.type.startsWith("text/") || /\.(txt|md|markdown|text)$/i.test(f.name)) addPage(f.name.replace(/\.[^.]+$/, ""), await f.text());
+    if (/\.json$/i.test(f.name)) await codexImport(f);
+    else if (f.type.startsWith("text/") || /\.(txt|md|markdown|text)$/i.test(f.name)) addPage(f.name.replace(/\.[^.]+$/, ""), await f.text());
     else toast(`「${f.name}」は読めない形式です。PDF・画像・テキストファイルに対応しています。`, { err: true, long: true });
   }
 }
