@@ -1,7 +1,8 @@
 {
-  // Cloudflare Workers static assets: serves dist/ (made by build.sh). No server code.
+  // Cloudflare Workers static assets: serves dist/ (made by build.sh). Only /read runs code: the page reader in proxy/worker.js.
   "name": "notestrata",
   "compatibility_date": "2026-12-01",
   "routes": [{ "pattern": "notestrata.nogimetogo.com", "custom_domain": true }],
-  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+  "main": "proxy/worker.js",
+  "assets": { "directory": "./dist", "not_found_handling": "404-page", "run_worker_first": ["/read"] }
 }

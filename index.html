@@ -1875,7 +1875,8 @@ async function fetchWiki({ lang, title }) {
 }
 // ほかのサイト：まず直接読む。読めなければ自分専用の中継（Cloudflare Worker, proxy/worker.js）を通す。
 // 中継に送るのはページのURLだけで、本文の読み取りはこの端末の中で行う。
-const PROXY = "https://wandering-pond-8666.nagominarim3.workers.dev";
+// 新しいURLではアプリと同じ場所（/read）にある。前のURLなどでは、別に置いた中継を使う。
+const PROXY = location.origin + "/" === NEW_HOME ? "/read" : "https://wandering-pond-8666.nagominarim3.workers.dev/";
 async function fetchHtml(u, ms) {
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), ms);
   try { const r = await fetch(u, { signal: ctl.signal }); if (!r.ok) throw new Error("http " + r.status); return await r.text(); }
@@ -1884,7 +1885,7 @@ async function fetchHtml(u, ms) {
 async function fetchPage(u) {
   let html;
   try { html = await fetchHtml(u, 6000); }
-  catch (e) { if (!PROXY) throw e; html = await fetchHtml(`${PROXY}/?url=${encodeURIComponent(u)}`, 15000); }
+  catch (e) { if (!PROXY) throw e; html = await fetchHtml(`${PROXY}?url=${encodeURIComponent(u)}`, 15000); }
   {
     const doc = new DOMParser().parseFromString(html, "text/html");
     doc.querySelectorAll("script,style,noscript,nav,header,footer,aside").forEach((n) => n.remove());
