@@ -18,7 +18,7 @@ Turns pages you read into a chronological 3D map: years and keywords are extract
 PDFs (+ > ファイル) are read on the device with pdf.js; pages without a text layer are read with OCR. In 文脈 mode the axis shows PDF page numbers.
 
 Wikipedia links are read in full through the public Wikipedia API (only the article title is sent).
-Other sites usually block direct reading; set up the optional page reader in `proxy/` (Cloudflare Worker), or share selected text instead.
+Other sites usually block direct reading; the app then asks its own page reader (`proxy/worker.js`, served at `/read`), which gets only the page URL. If that fails too, share selected text instead.
 Everything else runs on the device, except AI分析 as described above. Data stays in this browser: maps in localStorage, original texts and AI results in IndexedDB.
 
 ## Files
@@ -26,7 +26,7 @@ Everything else runs on the device, except AI分析 as described above. Data sta
 - `manifest.webmanifest` install info + `share_target`
 - `sw.js` offline cache, receives shared text/images
 - `vendor/` Tesseract.js (Apache-2.0) + jpn/eng language data, kuromoji.js 0.1.2 with its IPA dictionary (Apache-2.0), pdf.js (Apache-2.0) with CMaps, standard fonts and image decoders
-- `proxy/` optional page reader (Cloudflare Worker)
+- `proxy/` page reader, deployed with the app
 - `icons/`
 
 Must be served over HTTPS. The live app is https://notestrata.nogimetogo.com/ (Cloudflare Workers static assets, deployed from `main`):

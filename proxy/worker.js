@@ -1,5 +1,5 @@
 // Notestrata page reader (Cloudflare Worker)
-// The app asks: https://<worker>/?url=<page URL>
+// The live app has it built in at /read?url=<page URL> (see wrangler.jsonc). It can also run as a Worker of its own: https://<worker>/?url=<page URL>
 // The worker fetches that public page and returns its HTML, so the app can read pages
 // that block direct reading from other sites. Nothing is stored or logged here.
 // Only the Notestrata app's own address may use it.
@@ -14,10 +14,16 @@ export default {
       "Access-Control-Allow-Origin": ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
       "Access-Control-Allow-Methods": "GET, OPTIONS",
       "Vary": "Origin",
+      // The page belongs to another site: never let the browser run it under this address.
+      "Content-Security-Policy": "sandbox; default-src 'none'",
+      "X-Content-Type-Options": "nosniff",
     };
+    if (!["/", "/read"].includes(new URL(request.url).pathname)) return new Response("not found", { status: 404, headers: cors });
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
     if (request.method !== "GET") return new Response("method not allowed", { status: 405, headers: cors });
-    if (!ALLOWED_ORIGINS.includes(origin)) return new Response("forbidden", { status: 403, headers: cors });
+    // A page reading its own address sends no Origin, but the browser marks the request (scripts cannot fake these headers).
+    const own = request.headers.get("Sec-Fetch-Site") === "same-origin" && request.headers.get("Sec-Fetch-Dest") === "empty";
+    if (!own && !ALLOWED_ORIGINS.includes(origin)) return new Response("forbidden", { status: 403, headers: cors });
 
     const target = new URL(request.url).searchParams.get("url") || "";
     let u;
