@@ -1591,9 +1591,9 @@ function aiInput(title, plan, k) {
 // Codex用：送る内容をまとめたファイルを保存し、できた結果を読み込む
 async function codexExport(id) {
   const p = store.pages.find((x) => x.id === id); if (!p) return;
-  const plan = aiPlan(await textOf(p)), model = AI.model.codex, d = new Date(), z = (n) => String(n).padStart(2, "0");
+  const text = await textOf(p), plan = aiPlan(text), model = AI.model.codex, d = new Date(), z = (n) => String(n).padStart(2, "0");
   const job = { format: "notestrata-job", v: 1, id, sig: aiSig(plan, "codex", model), title: p.title, model, system: AI_RULES, systemWhole: AI_WHOLE, schema: AI_SCHEMA, schemaWhole: AI_SCHEMA_WHOLE,
-    chunks: plan.chunks, inputs: plan.chunks.map((_, k) => aiInput(p.title, plan, k)), lines: plan.lines };
+    chunks: plan.chunks, inputs: plan.chunks.map((_, k) => aiInput(p.title, plan, k)), lines: plan.lines, text };
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(job)], { type: "application/json" }));
   a.download = `notestrata-job-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.json`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
@@ -1608,13 +1608,22 @@ async function codexImport(file) {
   // 文の番号がずれないよう、同じ文章から作った結果だけを受け付ける（追加し直した文章でも、中身が同じなら使える）
   let hit = null;
   for (const p of [...store.pages].sort((a, b) => (b.id === r.id) - (a.id === r.id))) { const t = await textOf(p); if (!t) continue; const plan = aiPlan(t); if (aiSig(plan, "codex", r.model) === r.sig) { hit = [p, plan]; break; } }
+  // 同じ文章がないとき（別の端末で作った結果など）は、結果ファイルに入っている文章をいっしょに追加する
+  if (!hit && typeof r.text === "string") {
+    const plan = aiPlan(r.text);
+    if (aiSig(plan, "codex", r.model) === r.sig) {
+      await Promise.race([morphReady, new Promise((ok) => setTimeout(ok, 20000))]);
+      const p = makePage(String(r.title || "").slice(0, 200), r.text, false);
+      if (p) { store.pages.push(p); save(); keepText(p.id, r.text); hit = [p, plan]; }
+    }
+  }
   if (!hit) return bad("この結果のもとになった文章が見つかりません。同じ文章を追加してから読み込んでください。");
   const [p, plan] = hit, list = (x) => (Array.isArray(x) ? x.filter((y) => y && typeof y === "object") : []);
   const parts = plan.chunks.map((_, k) => { const q = r.parts[k]; return q && typeof q === "object" ? { nodes: list(q.nodes), links: list(q.links), checks: list(q.checks) } : null; });
   const whole = r.whole ? { main: Array.isArray(r.whole.main) ? r.whole.main : [], links: list(r.whole.links) } : null;
   if (!parts.some(Boolean)) return bad("まだ結果が入っていません。PCでの処理が終わってから読み込んでください。");
   const failed = parts.flatMap((q, k) => (q ? [] : [rangeOf(plan, k)])), done = !failed.length && (plan.chunks.length < 2 || !!whole);
-  const rec = { id: p.id, sig: r.sig, parts: null, ...aiMerge(plan, parts, whole), meta: { provider: "codex", model: r.model, at: Date.now(), use: { in: 0, out: 0 }, done, failed } };
+  const rec = { id: p.id, sig: r.sig, parts: null, ...aiMerge(plan, parts, whole), meta: { provider: "codex", model: r.model, at: Date.now(), use: Array.isArray(r.usage) ? r.usage.reduce((a, u) => ({ in: a.in + (Number(u?.input) || 0), out: a.out + (Number(u?.output) || 0) }), { in: 0, out: 0 }) : { in: 0, out: 0 }, done, failed } };
   AI.results.set(p.id, rec); dbDo("ai", "readwrite", (o) => o.put(rec, p.id));
   AI.msg = ""; S.sel = null; if (S.mode !== "ai") setMode("ai"); else build(true);
   showSummary(); setSheet("half"); setTimeout(() => fitView(items.filter((it) => store.pages[it.page]?.id === p.id), 900), 150);
@@ -1681,7 +1690,7 @@ function aiProgress() {
 }
 function aiSummaryHead() {
   const list = store.pages.filter((p) => !p.hidden && AI.results.has(p.id));
-  return `${list.map((p) => { const { meta: m, links } = AI.results.get(p.id); return `<p class="meta">${esc(shortT(p.title, 30))}：${esc(AI_PROVIDERS[m.provider]?.models[m.model]?.[0] || m.model)}で分析、つながり${links.length}件${m.provider === "codex" ? "" : `、料金の目安${usd(spent(m))}`}${m.done ? "" : "（途中まで）"}</p>`; }).join("")}
+  return `${list.map((p) => { const { meta: m, links } = AI.results.get(p.id); return `<p class="meta">${esc(shortT(p.title, 30))}：${esc(AI_PROVIDERS[m.provider]?.models[m.model]?.[0] || m.model)}で分析、つながり${links.length}件${m.use.in ? `、使ったトークン：入力${m.use.in.toLocaleString()}・出力${m.use.out.toLocaleString()}` : ""}${m.provider === "codex" ? "" : `、料金の目安${usd(spent(m))}`}${m.done ? "" : "（途中まで）"}</p>`; }).join("")}
   <div class="row" style="margin:6px 0 10px"><button class="btn${list.length ? "" : " pri"}" id="aiOpen">${list.length ? "別の文章を分析・やり直す" : "AIで分析する"}</button></div>`;
 }
 let aiDraw = 0;

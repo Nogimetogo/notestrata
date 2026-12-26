@@ -46,20 +46,34 @@ if (!/ChatGPT/i.test(login.out)) quit(`CodexがChatGPTのログインになっ�
 
 const outFile = join(dirname(jobFile), basename(jobFile).replace("notestrata-job", "notestrata-result"));
 const old = readJson(outFile), same = old?.format === "notestrata-result" && old.sig === job.sig && old.parts?.length === job.inputs.length;
-const result = same ? old : { format: "notestrata-result", v: 1, id: job.id, sig: job.sig, model: job.model, title: job.title, parts: job.inputs.map(() => null), whole: null };
+const result = same ? old : { format: "notestrata-result", v: 1, id: job.id, sig: job.sig, model: job.model, title: job.title, text: job.text, parts: job.inputs.map(() => null), whole: null };
 const save = () => writeFileSync(outFile, JSON.stringify(result));
 const work = mkdtempSync(join(tmpdir(), "notestrata-")), total = job.inputs.length + (job.inputs.length > 1 ? 1 : 0);
 const done = () => result.parts.filter(Boolean).length + (result.whole ? 1 : 0);
 let seq = 0, limit = "";
 
-async function ask(system, input, schema, isGood) {
+// 使ったトークン数。Codexが1回ごとに報告する値をそのまま記録する（やり直した分も含む）
+result.usage ||= [];
+function record(label, out) {
+  const u = { input: 0, cached: 0, output: 0, reasoning: 0 }; let seen = false;
+  for (const line of out.split("\n")) {
+    let e; try { e = JSON.parse(line); } catch { continue; }
+    if (e?.type !== "turn.completed" || !e.usage) continue;
+    seen = true; u.input += e.usage.input_tokens || 0; u.cached += e.usage.cached_input_tokens || 0; u.output += e.usage.output_tokens || 0; u.reasoning += e.usage.reasoning_output_tokens || 0;
+  }
+  result.usage.push({ label, at: new Date().toISOString(), ...(seen ? u : { unknown: true }) }); save();
+}
+const sum = (k) => result.usage.reduce((a, u) => a + (u[k] || 0), 0);
+
+async function ask(label, system, input, schema, isGood) {
   let why = "";
   for (let n = 0; n < 2 && !limit; n += 1) {
     const k = (seq += 1);
     writeFileSync(join(work, `schema${k}.json`), JSON.stringify(schema));
     const r = await run(["exec", "--skip-git-repo-check", "--ephemeral", "--ignore-user-config", "--ignore-rules", "--no-subagents", "--web-search", "disabled",
-      "--sandbox", "read-only", "--color", "never", "--effort", "medium", "--model", job.model, "--output-schema", `schema${k}.json`, "--output-last-message", `out${k}.json`, "-"],
+      "--sandbox", "read-only", "--color", "never", "--json", "--effort", "medium", "--model", job.model, "--output-schema", `schema${k}.json`, "--output-last-message", `out${k}.json`, "-"],
     { cwd: work, input: `${system}\n\nコマンドやファイルは使わず、次の入力だけを読んで答えてください。\n\n${input}` });
+    record(label, r.out);
     const got = readJson(join(work, `out${k}.json`));
     if (r.code === 0 && isGood(got)) return got;
     why = r.out.trim().split("\n").slice(-4).join("\n");
@@ -74,7 +88,7 @@ try {
   await Promise.all(Array.from({ length: PARALLEL }, async () => {
     while (todo.length && !limit) {
       const k = todo.shift();
-      try { result.parts[k] = await ask(job.system, job.inputs[k], job.schema, (r) => Array.isArray(r?.nodes) && Array.isArray(r.links) && Array.isArray(r.checks)); save(); console.log(`  ${done()}/${total} 完了`); }
+      try { result.parts[k] = await ask(`${k + 1}/${job.inputs.length}`, job.system, job.inputs[k], job.schema, (r) => Array.isArray(r?.nodes) && Array.isArray(r.links) && Array.isArray(r.checks)); save(); console.log(`  ${done()}/${total} 完了`); }
       catch (e) { errors.push(`${k + 1}番目：${e.message}`); }
     }
   }));
@@ -83,11 +97,15 @@ try {
     const idx = new Set();
     result.parts.forEach((r, k) => { const [a, b] = job.chunks[k]; for (const n of r.nodes) if (!n.quoted && (n.role === "CL" || n.role === "DA") && n.i >= a && n.i < b) idx.add(n.i); });
     const input = `題名：${job.title}\n\n${[...idx].sort((x, y) => x - y).map((i) => `[${i}] ${job.lines[i]}`).join("\n")}`;
-    try { result.whole = idx.size ? await ask(job.systemWhole, input, job.schemaWhole, (r) => Array.isArray(r?.main) && Array.isArray(r.links)) : { main: [], links: [] }; save(); console.log(`  ${done()}/${total} 完了`); }
+    try { result.whole = idx.size ? await ask("仕上げ", job.systemWhole, input, job.schemaWhole, (r) => Array.isArray(r?.main) && Array.isArray(r.links)) : { main: [], links: [] }; save(); console.log(`  ${done()}/${total} 完了`); }
     catch (e) { errors.push(`仕上げ：${e.message}`); }
   }
 } finally { rmSync(work, { recursive: true, force: true }); }
 
+if (result.usage.length) {
+  const n = (k) => sum(k).toLocaleString(), lost = result.usage.filter((u) => u.unknown).length;
+  console.log(`\n使ったトークン（${result.usage.length}回の合計）：入力 ${n("input")}（うちキャッシュ ${n("cached")}）、出力 ${n("output")}（うち推論 ${n("reasoning")}）、合計 ${(sum("input") + sum("output")).toLocaleString()}${lost ? `。ほかに、数が報告されなかった回が${lost}回あります` : ""}`);
+}
 if (done()) console.log(`\n結果ファイル：${outFile}\nNotestrataの「AI分析」→「結果を読み込む」で開いてください。`);
 if (limit) quit(`ChatGPTプランの利用枠に達したので止めました。枠が戻ってから、もう一度実行すると続きから処理します。\n${limit}`);
 if (errors.length) quit(`処理できなかった部分があります。もう一度実行すると、残りだけを処理します。\n${errors.join("\n")}`);
