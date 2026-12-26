@@ -12,12 +12,13 @@ Turns pages you read into a chronological 3D map: years and keywords are extract
 - **歴史（時系列）**: keywords on a time axis, one layer per page.
 - **キーワード**: keywords clustered by how often they appear together.
 - **文脈**: sentences placed by their position in the text, raised by role (claim CL above evidence DA / warrant WA / qualifier QU / exception RE). Arrows show explicit links (for example "したがって", "なぜなら", "ただし … 場合"), dashed rings are claims with no supporting link, and yellow dots are points to check (rule IDs LOG-, SRC-, NUM-). Rule-based, no AI; links are shown only when an explicit cue is found, so gaps are left for a person to notice. Based on Togo's argument map prototype.
+- **AI分析**: the same map as 文脈, but the roles, links and points to check come from GPT (OpenAI) or Claude (Anthropic). It uses your own API key and runs only when you press 「送信して分析する」, after showing the destination, the amount of text and a rough cost. The page title and text go straight from the browser to the chosen company's API. Sentences are sent with numbers and the answer refers to those numbers, so every sentence on the map is quoted from the original. Links the model is unsure about are not drawn; they are listed in the sentence's details. An interrupted run continues from where it stopped. The key is kept until the tab closes, or in localStorage if you tick the box (localStorage is shared by every site on the same origin, such as other GitHub Pages of the same account).
 
 PDFs (+ > ファイル) are read on the device with pdf.js; pages without a text layer are read with OCR. In 文脈 mode the axis shows PDF page numbers.
 
 Wikipedia links are read in full through the public Wikipedia API (only the article title is sent).
 Other sites usually block direct reading; set up the optional page reader in `proxy/` (Cloudflare Worker), or share selected text instead.
-Everything else runs on the device. Data stays in this browser's localStorage.
+Everything else runs on the device, except AI分析 as described above. Data stays in this browser: maps in localStorage, original texts and AI results in IndexedDB.
 
 ## Files
 - `index.html` app (single file, no build)
